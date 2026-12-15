@@ -1,0 +1,19 @@
+package com.hindimate.core.preferences
+
+import com.hindimate.domain.model.InputScriptMode
+
+enum class AppThemeMode {
+    SYSTEM,
+    LIGHT,
+    DARK
+}
+
+data class AppFoundationPreferences(
+    val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
+    val onboardingCompleted: Boolean = false,
+    val defaultScriptMode: InputScriptMode = InputScriptMode.HINGLISH_TO_HINDI,
+    val hapticsEnabled: Boolean = true,
+    val soundEnabled: Boolean = false,
+    val suggestionsEnabled: Boolean = true,
+    val autoCapitalizeEnabled: Boolean = true
+)

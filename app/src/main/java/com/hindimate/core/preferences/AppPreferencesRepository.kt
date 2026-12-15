@@ -1,0 +1,15 @@
+package com.hindimate.core.preferences
+
+import com.hindimate.domain.model.InputScriptMode
+import kotlinx.coroutines.flow.Flow
+
+interface AppPreferencesRepository {
+    val foundationPreferences: Flow<AppFoundationPreferences>
+    suspend fun setThemeMode(mode: AppThemeMode)
+    suspend fun setOnboardingCompleted(completed: Boolean)
+    suspend fun setDefaultScriptMode(mode: InputScriptMode)
+    suspend fun setHapticsEnabled(enabled: Boolean)
+    suspend fun setSoundEnabled(enabled: Boolean)
+    suspend fun setSuggestionsEnabled(enabled: Boolean)
+    suspend fun setAutoCapitalizeEnabled(enabled: Boolean)
+}

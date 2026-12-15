@@ -1,0 +1,101 @@
+package com.hindimate.app
+
+import app.cash.turbine.test
+import com.hindimate.core.preferences.AppFoundationPreferences
+import com.hindimate.core.preferences.AppPreferencesRepository
+import com.hindimate.core.preferences.AppThemeMode
+import com.hindimate.domain.model.InputScriptMode
+import io.mockk.coVerify
+import io.mockk.every
+import io.mockk.mockk
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class MainViewModelTest {
+
+    private val testDispatcher = StandardTestDispatcher()
+    private val prefsFlow = MutableStateFlow(AppFoundationPreferences())
+    private val repository: AppPreferencesRepository = mockk(relaxed = true)
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(testDispatcher)
+        every { repository.foundationPreferences } returns prefsFlow
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    @Test
+    fun `uiState reflects repository preferences updates`() = runTest {
+        val viewModel = MainViewModel(repository)
+
+        viewModel.uiState.test {
+            val initial = awaitItem()
+            assertTrue(initial.isLoading)
+
+            testDispatcher.scheduler.advanceUntilIdle()
+            val loaded = awaitItem()
+            assertFalse(loaded.isLoading)
+            assertEquals(AppThemeMode.SYSTEM, loaded.themeMode)
+            assertFalse(loaded.onboardingCompleted)
+
+            prefsFlow.value = AppFoundationPreferences(
+                themeMode = AppThemeMode.DARK,
+                onboardingCompleted = true
+            )
+            val updated = awaitItem()
+            assertEquals(AppThemeMode.DARK, updated.themeMode)
+            assertTrue(updated.onboardingCompleted)
+        }
+    }
+
+    @Test
+    fun `setThemeMode delegates to repository`() = runTest {
+        val viewModel = MainViewModel(repository)
+        viewModel.setThemeMode(AppThemeMode.LIGHT)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        coVerify { repository.setThemeMode(AppThemeMode.LIGHT) }
+    }
+
+    @Test
+    fun `completeOnboarding delegates to repository`() = runTest {
+        val viewModel = MainViewModel(repository)
+        viewModel.completeOnboarding()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        coVerify { repository.setOnboardingCompleted(true) }
+    }
+
+    @Test
+    fun `keyboard preference setters delegate to repository`() = runTest {
+        val viewModel = MainViewModel(repository)
+        viewModel.setDefaultScriptMode(InputScriptMode.ENGLISH)
+        viewModel.setHapticsEnabled(false)
+        viewModel.setSoundEnabled(true)
+        viewModel.setSuggestionsEnabled(false)
+        viewModel.setAutoCapitalizeEnabled(false)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        coVerify { repository.setDefaultScriptMode(InputScriptMode.ENGLISH) }
+        coVerify { repository.setHapticsEnabled(false) }
+        coVerify { repository.setSoundEnabled(true) }
+        coVerify { repository.setSuggestionsEnabled(false) }
+        coVerify { repository.setAutoCapitalizeEnabled(false) }
+    }
+}
