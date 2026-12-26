@@ -22,12 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Keyboard
-import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -60,6 +55,7 @@ import com.hindimate.core.designsystem.component.EditorialSectionHeader
 import com.hindimate.core.designsystem.component.EmptyState
 import com.hindimate.core.designsystem.component.HeroSteppedCard
 import com.hindimate.core.designsystem.component.SettingsItem
+import com.hindimate.core.designsystem.icon.HindiMateIcons
 import com.hindimate.core.designsystem.theme.HindiMateTheme
 import com.hindimate.domain.model.TranslationHistoryItem
 import com.hindimate.domain.model.TranslationLanguage
@@ -244,7 +240,7 @@ internal fun HomeScreenContent(
             }
             Spacer(modifier = Modifier.width(spacing.xs))
             Icon(
-                imageVector = Icons.Filled.ChevronRight,
+                imageVector = HindiMateIcons.ChevronRight,
                 contentDescription = if (keyboardStatus.isDefault) "Manage Keyboard" else "Open Keyboard Setup",
                 tint = MaterialTheme.colorScheme.primary
             )
@@ -285,14 +281,14 @@ internal fun HomeScreenContent(
             horizontalArrangement = Arrangement.spacedBy(spacing.sm)
         ) {
             FeatureShortcutCard(
-                icon = Icons.Filled.Translate,
+                icon = HindiMateIcons.Translate,
                 title = "Translate",
                 subtitle = "English ↔ Hindi",
                 onClick = onNavigateToTranslation,
                 modifier = Modifier.weight(1f)
             )
             FeatureShortcutCard(
-                icon = Icons.Filled.Keyboard,
+                icon = HindiMateIcons.Keyboard,
                 title = if (keyboardStatus.isDefault) "Manage Keyboard" else "Open Keyboard Setup",
                 subtitle = if (keyboardStatus.isDefault) "Active default IME" else "Enable in Android",
                 onClick = onNavigateToKeyboardSetup,
@@ -317,7 +313,7 @@ internal fun HomeScreenContent(
         ) {
             if (recentTranslations.isEmpty()) {
                 EmptyState(
-                    icon = Icons.Filled.History,
+                    icon = HindiMateIcons.History,
                     title = "No saved translations yet",
                     description = "Your optional translation history will appear here once enabled and used.",
                     actionLabel = "View History",
@@ -407,7 +403,7 @@ internal fun HomeScreenContent(
                 SettingsItem(
                     title = "Privacy & Data Safety",
                     subtitle = "Zero keystroke logging • On-device first",
-                    icon = Icons.Filled.Security,
+                    icon = HindiMateIcons.Security,
                     onClick = onNavigateToPrivacy
                 )
             }

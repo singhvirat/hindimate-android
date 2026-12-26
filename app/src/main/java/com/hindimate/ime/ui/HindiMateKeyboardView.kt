@@ -27,6 +27,7 @@ import android.widget.PopupWindow
 import android.widget.TextView
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import com.hindimate.R
 import com.hindimate.core.preferences.KeyboardHeightMode
 import com.hindimate.domain.model.InputScriptMode
 import com.hindimate.domain.model.TransliterationSuggestion
@@ -40,7 +41,7 @@ import kotlin.math.abs
  * Features floating key previews, immediate ACTION_DOWN haptics, 3D keycap depth,
  * zero dead-gap row hit testing, long-press digits/punctuation, and spacebar cursor swipe.
  */
-@SuppressLint("ClickableViewAccessibility")
+@SuppressLint("ClickableViewAccessibility", "ViewConstructor")
 class HindiMateKeyboardView(
     context: Context,
     private val listener: KeyboardActionListener
@@ -534,7 +535,7 @@ class HindiMateKeyboardView(
                             if (!isCursorDragging && abs(totalDx) >= cursorStepPx) {
                                 isCursorDragging = true
                                 cancelLongPress()
-                                current.mainLabel.text = "◂  Cursor  ▸"
+                                current.mainLabel.text = context.getString(R.string.cursor_swipe_hint)
                             }
                             if (isCursorDragging) {
                                 val stepDx = event.x - lastCursorX
@@ -818,7 +819,7 @@ class HindiMateKeyboardView(
 
         if (state.isSensitiveField) {
             suggestionRow.addView(TextView(context).apply {
-                text = "🔒 Private field — suggestions paused"
+                text = context.getString(R.string.private_field_notice)
                 textSize = 13f
                 setTextColor(palette.secondaryHintText)
                 setPadding(dp(8), 0, dp(8), 0)

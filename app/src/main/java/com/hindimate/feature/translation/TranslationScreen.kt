@@ -22,11 +22,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.CloudDownload
-import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
@@ -62,6 +59,7 @@ import com.hindimate.core.designsystem.component.PrimaryButton
 import com.hindimate.core.designsystem.component.SecondaryButton
 import com.hindimate.core.designsystem.component.SuggestionChip
 import com.hindimate.core.designsystem.component.TranslationCard
+import com.hindimate.core.designsystem.icon.HindiMateIcons
 import com.hindimate.core.designsystem.theme.HindiMateTheme
 import com.hindimate.domain.model.TranslationLanguage
 import com.hindimate.domain.usecase.TranslateTextUseCase
@@ -249,7 +247,7 @@ internal fun TranslationScreenContent(
                     onClick = onTranslate,
                     enabled = uiState.sourceText.isNotBlank() && !uiState.isDownloadingModels,
                     isLoading = uiState.isLoading,
-                    leadingIcon = Icons.Filled.Translate,
+                    leadingIcon = HindiMateIcons.Translate,
                     modifier = Modifier.weight(1f)
                 )
                 SecondaryButton(
@@ -283,7 +281,7 @@ internal fun TranslationScreenContent(
                         Column(modifier = Modifier.padding(spacing.md)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
-                                    imageVector = Icons.Filled.ErrorOutline,
+                                    imageVector = HindiMateIcons.ErrorOutline,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onErrorContainer
                                 )
@@ -328,7 +326,7 @@ internal fun TranslationScreenContent(
 
                 else -> {
                     EmptyState(
-                        icon = Icons.Filled.Translate,
+                        icon = HindiMateIcons.Translate,
                         title = "Instant English ↔ Hindi Translation",
                         description = "Works on-device and offline once language packs are downloaded."
                     )
@@ -387,7 +385,7 @@ private fun OfflineModelBanner(
                     icon = if (offlineModelsReady == true) {
                         Icons.Filled.CheckCircle
                     } else {
-                        Icons.Filled.CloudDownload
+                        HindiMateIcons.CloudDownload
                     },
                     size = 36.dp,
                     containerColor = if (offlineModelsReady == true) {
@@ -424,7 +422,7 @@ private fun OfflineModelBanner(
                     text = if (isDownloading) "Downloading..." else "Download Offline Packs",
                     onClick = onDownloadClick,
                     enabled = !isDownloading,
-                    leadingIcon = Icons.Filled.CloudDownload,
+                    leadingIcon = HindiMateIcons.CloudDownload,
                     modifier = Modifier.fillMaxWidth()
                 )
             }

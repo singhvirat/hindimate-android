@@ -19,8 +19,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.Keyboard
-import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -42,6 +40,7 @@ import com.hindimate.core.designsystem.component.PrimaryButton
 import com.hindimate.core.designsystem.component.SecondaryButton
 import com.hindimate.core.designsystem.component.SuggestionChip
 import com.hindimate.core.designsystem.component.TranslationCard
+import com.hindimate.core.designsystem.icon.HindiMateIcons
 import com.hindimate.core.designsystem.theme.HindiMateTheme
 import com.hindimate.domain.model.InputScriptMode
 import kotlinx.coroutines.launch
@@ -153,7 +152,7 @@ internal fun TransliterationScreenContent(
                     onClick = onConvertNow,
                     enabled = uiState.inputText.isNotBlank(),
                     isLoading = uiState.isLoading,
-                    leadingIcon = Icons.Filled.Translate,
+                    leadingIcon = HindiMateIcons.Translate,
                     modifier = Modifier.weight(1f)
                 )
                 SecondaryButton(
@@ -203,7 +202,7 @@ internal fun TransliterationScreenContent(
                 }
                 else -> {
                     EmptyState(
-                        icon = Icons.Filled.Keyboard,
+                        icon = HindiMateIcons.Keyboard,
                         title = "Type Hinglish naturally",
                         description = "Try a sample below to test offline Devanagari conversion and mixed English preservation."
                     )

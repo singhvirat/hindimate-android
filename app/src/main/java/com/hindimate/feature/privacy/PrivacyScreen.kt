@@ -11,10 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DeleteSweep
-import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Security
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -44,6 +41,7 @@ import com.hindimate.core.designsystem.component.EditorialSectionHeader
 import com.hindimate.core.designsystem.component.NavyHeroHeader
 import com.hindimate.core.designsystem.component.SecondaryButton
 import com.hindimate.core.designsystem.component.SettingsItem
+import com.hindimate.core.designsystem.icon.HindiMateIcons
 import com.hindimate.core.designsystem.theme.HindiMateTheme
 import com.hindimate.notifications.NotificationPermissionHelper
 
@@ -185,7 +183,7 @@ internal fun PrivacyScreenContent(
                     SettingsItem(
                         title = "No Password or Sensitive Field Capture",
                         subtitle = "HindiMate detects password and private fields and disables learning and suggestions.",
-                        icon = Icons.Filled.Security
+                        icon = HindiMateIcons.Security
                     )
                     HorizontalDivider(color = brand.hairline, modifier = Modifier.padding(horizontal = spacing.md))
                     SettingsItem(
@@ -237,7 +235,7 @@ internal fun PrivacyScreenContent(
                     SettingsItem(
                         title = "Privacy Policy",
                         subtitle = "Read how HindiMate handles your data",
-                        icon = Icons.Filled.Description,
+                        icon = HindiMateIcons.Description,
                         onClick = { showPrivacyPolicyDialog = true }
                     )
                 }
@@ -249,7 +247,7 @@ internal fun PrivacyScreenContent(
                 text = "Delete All Translation History (${uiState.savedHistoryCount})",
                 onClick = { showConfirmDelete = true },
                 enabled = uiState.savedHistoryCount > 0,
-                leadingIcon = Icons.Filled.DeleteSweep,
+                leadingIcon = HindiMateIcons.DeleteSweep,
                 modifier = Modifier.fillMaxWidth()
             )
 

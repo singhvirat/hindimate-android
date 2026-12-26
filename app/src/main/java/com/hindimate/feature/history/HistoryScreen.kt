@@ -19,10 +19,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.DeleteSweep
-import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
@@ -53,6 +50,7 @@ import com.hindimate.core.designsystem.component.AppTextField
 import com.hindimate.core.designsystem.component.EmptyState
 import com.hindimate.core.designsystem.component.NavyHeroHeader
 import com.hindimate.core.designsystem.component.SettingsItem
+import com.hindimate.core.designsystem.icon.HindiMateIcons
 import com.hindimate.core.designsystem.theme.HindiMateTheme
 import com.hindimate.domain.model.TranslationHistoryItem
 import com.hindimate.domain.model.TranslationLanguage
@@ -138,7 +136,7 @@ internal fun HistoryScreenContent(
                     if (uiState.items.isNotEmpty()) {
                         IconButton(onClick = { showClearDialog = true }) {
                             Icon(
-                                imageVector = Icons.Filled.DeleteSweep,
+                                imageVector = HindiMateIcons.DeleteSweep,
                                 contentDescription = "Clear all history",
                                 tint = brand.onHero
                             )
@@ -195,7 +193,7 @@ internal fun HistoryScreenContent(
 
             if (uiState.items.isEmpty()) {
                 EmptyState(
-                    icon = if (uiState.searchQuery.isNotBlank()) Icons.Filled.Search else Icons.Filled.History,
+                    icon = if (uiState.searchQuery.isNotBlank()) Icons.Filled.Search else HindiMateIcons.History,
                     title = if (uiState.searchQuery.isNotBlank()) {
                         "No matching translations"
                     } else {
@@ -280,7 +278,7 @@ private fun HistoryItemCard(
                 Row {
                     IconButton(onClick = onCopy) {
                         Icon(
-                            imageVector = Icons.Filled.ContentCopy,
+                            imageVector = HindiMateIcons.ContentCopy,
                             contentDescription = "Copy translation",
                             tint = MaterialTheme.colorScheme.primary
                         )

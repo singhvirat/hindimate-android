@@ -16,7 +16,7 @@
   - **Quick EN / हिं Switch, Symbols & Emoji:** Switch seamlessly between Hinglish and English, access `₹` and symbols, or send quick emojis.
   - **On-Device English ↔ Hindi Translation:** Translate messages privately on your phone once the offline language packs are downloaded.
   - **Share from WhatsApp:** Share any received message directly to HindiMate for instant translation without auto-saving it.
-  - **Optional Local History & Notification Preview:** Full user control over history deletion and strictly opt-in, memory-only notification translation.
+  - **Optional Local History & Filtered Notification Preview:** Full user control over history deletion, plus strictly opt-in, memory-only notification translation with WhatsApp contact/group/number filtering (no `READ_CONTACTS` permission required).
 
   **Privacy First**
   - Never captures passwords or PINs.
@@ -41,7 +41,7 @@
 | Permission / Service | Justification for Play Review |
 |---|---|
 | `BIND_INPUT_METHOD` (`HindiMateInputMethodService`) | Core custom keyboard functionality allowing users to type Hinglish/Hindi across messaging apps. |
-| `BIND_NOTIFICATION_LISTENER_SERVICE` (`HindiMateNotificationListenerService`) | Optional, disabled-by-default feature allowing users to view memory-only Hindi translations of incoming notifications from selected messaging apps. |
+| `BIND_NOTIFICATION_LISTENER_SERVICE` (`HindiMateNotificationListenerService`) | Optional, disabled-by-default feature allowing users to view memory-only Hindi translations of incoming notifications from selected messaging apps, filtered locally by user-defined chat/group/number rules (no `READ_CONTACTS`). |
 | `INTERNET` / `ACCESS_NETWORK_STATE` | Used solely to download Google ML Kit offline English & Hindi translation language packs (~30 MB). |
 
 ---

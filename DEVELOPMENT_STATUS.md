@@ -1,6 +1,6 @@
 # HindiMate — Development Status
 
-**Current Phase:** All Milestones (M0–M8) Complete — Release Candidate Ready for Device QA  
+**Current Phase:** All Milestones (M0–M8) Complete + Post-MVP Polish (`v1.2.2`, `versionCode 5`)  
 **Last Updated:** 2026-12-26
 
 ## Milestone Status
@@ -8,11 +8,11 @@
 | Milestone | Status | Notes |
 |---|---|---|
 | M0: Project Discovery | **Done** | Environment verified (JDK 21.0.9 JBR, SDK 34/36); architecture & licensing assessed |
-| M1: Project Foundation | **Done** | Gradle 8.13 + AGP 8.13.2, Hilt 2.58, M3 theme, 10 UI components, Navigation Compose, DataStore preferences |
+| M1: Project Foundation | **Done** | Gradle 8.13 + AGP 8.13.2, Hilt 2.58, Editorial White/Navy/Cobalt M3 theme, reusable components, Navigation Compose, DataStore preferences |
 | M2: Transliteration Engine | **Done** | Offline Hinglish→Hindi provider (lexicon + fuzzy spelling + phonetic beam search + mixed-language analyzer), Transliteration screen |
-| M3: Custom Keyboard | **Done** | `HindiMateInputMethodService`, `method.xml`, View-based QWERTY/Symbols/Emoji UI, `InputConnection` bridge, debounced suggestion bar, EN/HI toggle, password safety |
+| M3: Custom Keyboard | **Done** | `HindiMateInputMethodService`, `method.xml`, tactile `KeyCapView` with 3D pressed states & floating preview popups, long-press digits/punctuation, Spacebar cursor swipe, word-delete Backspace, optional Number Row & Compact/Normal/Tall height modes, password safety |
 | M4: Translation | **Done** | `TranslationProvider` & `LanguageDetectionProvider`, Google ML Kit Translation (`17.0.3`) & Language ID (`17.0.6`), `TranslationScreen` |
 | M5: Share Integration | **Done** | `ACTION_SEND` (`text/plain`) intent filter, `ShareIntentParser` validation & truncation, `singleTop` routing to `TranslationScreen`, transient auto-translation |
-| M6: History & Settings | **Done** | Room database (`TranslationHistoryEntity`, DAO, migration registry), `HistoryRepository`, `historyEnabled` DataStore toggle, `HistoryScreen`, `HomeScreen` recent translations |
-| M7: Notification Translation | **Done** | Opt-in `HindiMateNotificationListenerService`, `NotificationPayloadExtractor`, memory-only `TransientNotificationStore`, per-app allowlist, explicit permission disclosure |
-| M8: Release Preparation | **Done** | Accessibility & TalkBack `contentDescription` audit, in-app Privacy Policy dialog, R8/ProGuard rules, signing config (`release.properties.example`), `lintDebug` & `lintVitalRelease`, `bundleRelease` (`app-release.aab`) & `assembleRelease`, `PRIVACY_POLICY.md`, `PLAY_STORE_LISTING.md`, `RELEASE_CHECKLIST.md`, 72 unit tests passing |
+| M6: History & Settings | **Done** | Room database (`TranslationHistoryEntity`, DAO, migration registry), `HistoryRepository`, `historyEnabled` DataStore toggle, `HistoryScreen`, `HomeScreen` dashboard |
+| M7: Notification Translation | **Done** | Opt-in `HindiMateNotificationListenerService`, `NotificationPayloadExtractor` (`MessagingStyle`, `BigText`, `InboxStyle`), `NotificationSenderFilter` (All / Only Selected / Mute Selected by contact, group, or number), silent shade alerts with Copy action, memory-only `TransientNotificationStore` |
+| M8: Release & Cleanup | **Done** | Editorial UI overhaul, visual Onboarding & Keyboard Setup walkthroughs, `WindowInsets.ime` resize handling, `material-icons-extended` replaced with `material-icons-core` + `HindiMateIcons`, R8/ProGuard rules, `staging` ABI-split APK support (`arm64-v8a` / `armeabi-v7a`), `PRIVACY_POLICY.md`, `PLAY_STORE_LISTING.md`, `RELEASE_CHECKLIST.md`, 78 unit tests passing across 21 suites |

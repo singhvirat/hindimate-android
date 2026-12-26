@@ -20,7 +20,7 @@ Many Indian smartphone users think and chat in Hindi every day using English let
 1. **Offline Hinglish → Hindi Keyboard (`InputMethodService`)**
    - Type `namaste` in WhatsApp or any Android app and tap `नमस्ते` directly from the suggestion bar.
    - Smart mixed-language handling converts Hinglish clauses while preserving English clauses (`"Main office ja raha hoon, please call me later."` → `"मैं ऑफिस जा रहा हूँ, please call me later."`).
-   - Instant `हिं / EN` toggle, QWERTY/Symbols (`₹` included)/Emoji layers, long-press backspace, adaptive Enter actions (`Send`, `Search`, `Done`), and automatic privacy protection in password/PIN fields.
+   - Instant `हिं / EN` toggle, QWERTY/Symbols (`₹` included)/Emoji layers, 3D tactile keycaps with floating preview popups, long-press digits (`1–0`) and punctuation, Spacebar cursor swipe, accelerating/word-delete Backspace, optional Number Row & key height presets (`Compact` / `Normal` / `Tall`), and automatic privacy protection in password/PIN fields.
 
 2. **Standalone Hinglish → Hindi Converter**
    - Live offline transliteration with multiple ranked Devanagari candidates, spelling correction (`nmaste` → `नमस्ते`), punctuation/number preservation, and one-tap Copy & Share.
@@ -33,7 +33,7 @@ Many Indian smartphone users think and chat in Hindi every day using English let
 
 5. **Optional Local History & Memory-Only Notification Preview**
    - **Translation History:** Optional local Room database with live search, per-item delete, and one-tap clear-all from Settings or Privacy.
-   - **Notification Translation (Opt-in):** Disabled by default; when explicitly enabled with Android Notification Access, translates incoming notifications only from apps you select strictly in RAM (never saved to disk).
+   - **Notification Translation (Opt-in):** Disabled by default; when explicitly enabled with Android Notification Access, translates incoming messages from WhatsApp (enabled by default once opted in) or other chosen apps strictly in RAM, posts a silent Hindi preview notification with Copy action, and supports **All Chats / Only Selected / Mute Selected** filtering by contact, group name, or phone number (zero `READ_CONTACTS` permission needed).
 
 ---
 
@@ -50,11 +50,11 @@ See [PRIVACY_POLICY.md](PRIVACY_POLICY.md) for full details.
 
 ## Architecture & Tech Stack
 
-- **Language & UI:** Kotlin `2.2.21`, Jetpack Compose (Material 3) for the main app, lightweight Android View UI for `InputMethodService`
+- **Language & UI:** Kotlin `2.2.21`, Jetpack Compose (Material 3) with lightweight `HindiMateIcons` + `material-icons-core` for the main app, tactile View UI for `InputMethodService`
 - **Architecture:** MVVM + Clean Architecture (`domain`, `data`, `core`, `feature`, `ime`, `notifications`, `di`)
 - **DI & Async:** Hilt `2.58`, Kotlin Coroutines & `StateFlow`
 - **Storage & On-Device ML:** Room `2.8.4`, DataStore Preferences `1.1.7`, Google ML Kit Translation `17.0.3` & Language ID `17.0.6`
-- **Build:** Gradle `8.13` Kotlin DSL, AGP `8.13.2`, `compileSdk 36`, `minSdk 26`, R8 shrinking
+- **Build & Verification:** Gradle `8.13` Kotlin DSL, AGP `8.13.2`, `compileSdk 36`, `minSdk 26`, R8 shrinking, per-ABI `staging` split APKs, 78 JVM unit tests across 21 suites
 
 ---
 
@@ -63,6 +63,9 @@ See [PRIVACY_POLICY.md](PRIVACY_POLICY.md) for full details.
 ```bash
 # Run unit tests & lint
 ./gradlew testDebugUnitTest lintDebug
+
+# Build compact per-ABI R8-shrunk test APKs (~9.9 MB arm64-v8a)
+./gradlew assembleStaging
 
 # Build debug APK / App Bundle
 ./gradlew assembleDebug bundleDebug

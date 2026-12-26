@@ -31,11 +31,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.CloudDownload
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.NotificationsOff
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -77,6 +73,7 @@ import com.hindimate.core.designsystem.component.PrimaryButton
 import com.hindimate.core.designsystem.component.SecondaryButton
 import com.hindimate.core.designsystem.component.SettingsItem
 import com.hindimate.core.designsystem.component.SuggestionChip
+import com.hindimate.core.designsystem.icon.HindiMateIcons
 import com.hindimate.core.designsystem.theme.HindiMateTheme
 import com.hindimate.core.preferences.AppFoundationPreferences
 import com.hindimate.core.preferences.NotificationFilterMode
@@ -254,7 +251,7 @@ internal fun NotificationTranslationScreenContent(
                             icon = if (hasNotificationAccess) {
                                 Icons.Filled.CheckCircle
                             } else {
-                                Icons.Filled.NotificationsOff
+                                HindiMateIcons.NotificationsOff
                             },
                             size = 40.dp,
                             containerColor = if (hasNotificationAccess) {
@@ -318,7 +315,7 @@ internal fun NotificationTranslationScreenContent(
                     Column(modifier = Modifier.padding(spacing.md)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             CobaltSquareBadge(
-                                icon = Icons.Filled.CloudDownload,
+                                icon = HindiMateIcons.CloudDownload,
                                 size = 36.dp
                             )
                             Spacer(modifier = Modifier.width(spacing.sm))
@@ -340,7 +337,7 @@ internal fun NotificationTranslationScreenContent(
                             onClick = onDownloadOfflineModels,
                             enabled = !isDownloadingModels,
                             isLoading = isDownloadingModels,
-                            leadingIcon = Icons.Filled.CloudDownload,
+                            leadingIcon = HindiMateIcons.CloudDownload,
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
@@ -576,7 +573,7 @@ internal fun NotificationTranslationScreenContent(
                 if (translations.isNotEmpty()) {
                     TextButton(onClick = onClearTransient) {
                         Icon(
-                            imageVector = Icons.Filled.DeleteSweep,
+                            imageVector = HindiMateIcons.DeleteSweep,
                             contentDescription = null
                         )
                         Spacer(modifier = Modifier.width(4.dp))
@@ -627,7 +624,7 @@ internal fun NotificationTranslationScreenContent(
                                     }
                                     IconButton(onClick = { onCopyTranslation(item.translatedText) }) {
                                         Icon(
-                                            imageVector = Icons.Filled.ContentCopy,
+                                            imageVector = HindiMateIcons.ContentCopy,
                                             contentDescription = "Copy translated notification",
                                             tint = MaterialTheme.colorScheme.primary
                                         )

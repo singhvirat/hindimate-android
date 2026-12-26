@@ -15,8 +15,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -30,6 +28,7 @@ import com.hindimate.core.designsystem.component.CobaltNumberBadge
 import com.hindimate.core.designsystem.component.EditorialSectionHeader
 import com.hindimate.core.designsystem.component.PrimaryButton
 import com.hindimate.core.designsystem.component.SecondaryButton
+import com.hindimate.core.designsystem.icon.HindiMateIcons
 import com.hindimate.core.designsystem.theme.HindiMateTheme
 import com.hindimate.feature.keyboardsetup.HinglishDemoIllustration
 
@@ -130,7 +129,7 @@ fun OnboardingScreen(
             PrimaryButton(
                 text = "Set up HindiMate Keyboard",
                 onClick = onOpenKeyboardSetup,
-                leadingIcon = Icons.Filled.Keyboard,
+                leadingIcon = HindiMateIcons.Keyboard,
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(modifier = Modifier.height(spacing.sm))

@@ -14,10 +14,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Security
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -29,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import com.hindimate.core.designsystem.component.EditorialSectionHeader
 import com.hindimate.core.designsystem.component.SettingsItem
 import com.hindimate.core.designsystem.component.SuggestionChip
+import com.hindimate.core.designsystem.icon.HindiMateIcons
 import com.hindimate.core.designsystem.theme.HindiMateTheme
 import com.hindimate.core.preferences.AppFoundationPreferences
 import com.hindimate.core.preferences.AppThemeMode
@@ -219,7 +217,7 @@ fun SettingsScreen(
                 SettingsItem(
                     title = "Keyboard Setup",
                     subtitle = "Enable & select HindiMate keyboard",
-                    icon = Icons.Filled.Keyboard,
+                    icon = HindiMateIcons.Keyboard,
                     onClick = onNavigateToKeyboardSetup
                 )
                 HorizontalDivider(color = brand.hairline, modifier = Modifier.padding(horizontal = spacing.md))
@@ -233,7 +231,7 @@ fun SettingsScreen(
                 SettingsItem(
                     title = "Translation History",
                     subtitle = "Search, copy, or delete saved translations",
-                    icon = Icons.Filled.History,
+                    icon = HindiMateIcons.History,
                     onClick = onNavigateToHistory
                 )
                 HorizontalDivider(color = brand.hairline, modifier = Modifier.padding(horizontal = spacing.md))
@@ -251,7 +249,7 @@ fun SettingsScreen(
                 SettingsItem(
                     title = "Privacy & Security",
                     subtitle = "How HindiMate protects your typing",
-                    icon = Icons.Filled.Security,
+                    icon = HindiMateIcons.Security,
                     onClick = onNavigateToPrivacy
                 )
             }

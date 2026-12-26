@@ -4,9 +4,6 @@
     <string name="notification_listener_label">HindiMate Notification Translator</string>
     <string name="subtype_hinglish">Hinglish → Hindi</string>
     <string name="subtype_english">English (India)</string>
-    <string name="tagline">Type naturally. Communicate in your language.</string>
-    <string name="nav_home">Home</string>
-    <string name="nav_transliterate">Hinglish</string>
-    <string name="nav_translate">Translate</string>
-    <string name="nav_settings">Settings</string>
+    <string name="cursor_swipe_hint">◂  Cursor  ▸</string>
+    <string name="private_field_notice">🔒 Private field — suggestions paused</string>
 </resources>

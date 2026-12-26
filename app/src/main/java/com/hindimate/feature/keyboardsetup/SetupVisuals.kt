@@ -15,13 +15,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Keyboard
-import androidx.compose.material.icons.filled.RadioButtonChecked
-import androidx.compose.material.icons.filled.RadioButtonUnchecked
-import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -34,6 +29,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.hindimate.core.designsystem.icon.HindiMateIcons
 import com.hindimate.core.designsystem.theme.HindiMateTheme
 
 /**
@@ -85,7 +81,7 @@ fun HinglishDemoIllustration(modifier: Modifier = Modifier) {
                             )
                         }
                         Icon(
-                            imageVector = Icons.Filled.Keyboard,
+                            imageVector = HindiMateIcons.Keyboard,
                             contentDescription = null,
                             tint = Color(0xFF2B4EFF),
                             modifier = Modifier.size(18.dp)
@@ -94,7 +90,7 @@ fun HinglishDemoIllustration(modifier: Modifier = Modifier) {
                 }
 
                 Icon(
-                    imageVector = Icons.Filled.ArrowDownward,
+                    imageVector = HindiMateIcons.ArrowDownward,
                     contentDescription = null,
                     tint = Color.White.copy(alpha = 0.85f),
                     modifier = Modifier.size(16.dp)
@@ -293,7 +289,7 @@ fun AndroidSettingsToggleMockup(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
-                            imageVector = if (isEnabled) Icons.Filled.CheckCircle else Icons.Filled.TouchApp,
+                            imageVector = if (isEnabled) Icons.Filled.CheckCircle else HindiMateIcons.TouchApp,
                             contentDescription = null,
                             tint = if (isEnabled) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(18.dp)
@@ -364,7 +360,7 @@ fun AndroidInputPickerMockup(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
-                    imageVector = Icons.Filled.RadioButtonUnchecked,
+                    imageVector = HindiMateIcons.RadioButtonUnchecked,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                     modifier = Modifier.size(16.dp)
@@ -394,7 +390,7 @@ fun AndroidInputPickerMockup(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.RadioButtonChecked,
+                        imageVector = HindiMateIcons.RadioButtonChecked,
                         contentDescription = null,
                         tint = if (isDefault) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(18.dp)

@@ -20,7 +20,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -48,6 +47,7 @@ import com.hindimate.core.designsystem.component.EditorialSectionHeader
 import com.hindimate.core.designsystem.component.NavyHeroHeader
 import com.hindimate.core.designsystem.component.PrimaryButton
 import com.hindimate.core.designsystem.component.SecondaryButton
+import com.hindimate.core.designsystem.icon.HindiMateIcons
 import com.hindimate.core.designsystem.theme.HindiMateTheme
 import com.hindimate.feature.home.readKeyboardActivationStatus
 
@@ -203,7 +203,7 @@ fun KeyboardSetupScreen(
                 SecondaryButton(
                     text = "Refresh Status",
                     onClick = { status = readKeyboardActivationStatus(context) },
-                    leadingIcon = Icons.Filled.Keyboard,
+                    leadingIcon = HindiMateIcons.Keyboard,
                     modifier = Modifier.fillMaxWidth()
                 )
             }

@@ -1,6 +1,6 @@
 package com.hindimate.ime.ui
 
-import android.graphics.Color
+import androidx.core.graphics.toColorInt
 
 data class KeyboardThemePalette(
     val background: Int,
@@ -28,53 +28,53 @@ data class KeyboardThemePalette(
 ) {
     companion object {
         val Light = KeyboardThemePalette(
-            background = Color.parseColor("#ECEFF7"),
-            stripBackground = Color.parseColor("#FFFFFF"),
-            keyBackground = Color.parseColor("#FFFFFF"),
-            keyPressedBackground = Color.parseColor("#DFE5F7"),
-            keyShadow = Color.parseColor("#C2CAE0"),
-            keyRipple = Color.parseColor("#242B4EFF"),
-            keyText = Color.parseColor("#0E1328"),
-            keyHintText = Color.parseColor("#667085"),
-            functionalKeyBackground = Color.parseColor("#D9E0F2"),
-            functionalKeyPressedBackground = Color.parseColor("#C4CFE9"),
-            functionalKeyText = Color.parseColor("#141C4C"),
-            primaryAccentBackground = Color.parseColor("#2B4EFF"),
-            primaryAccentPressedBackground = Color.parseColor("#1A35CC"),
-            primaryAccentText = Color.parseColor("#FFFFFF"),
-            previewBackground = Color.parseColor("#10163E"),
-            previewBorder = Color.parseColor("#2B4EFF"),
-            previewText = Color.parseColor("#FFFFFF"),
-            suggestionChipBackground = Color.parseColor("#FFFFFF"),
-            suggestionPrimaryBackground = Color.parseColor("#EEF1FF"),
-            suggestionPrimaryBorder = Color.parseColor("#2B4EFF"),
-            suggestionText = Color.parseColor("#0E1328"),
-            secondaryHintText = Color.parseColor("#667085")
+            background = "#ECEFF7".toColorInt(),
+            stripBackground = "#FFFFFF".toColorInt(),
+            keyBackground = "#FFFFFF".toColorInt(),
+            keyPressedBackground = "#DFE5F7".toColorInt(),
+            keyShadow = "#C2CAE0".toColorInt(),
+            keyRipple = "#242B4EFF".toColorInt(),
+            keyText = "#0E1328".toColorInt(),
+            keyHintText = "#667085".toColorInt(),
+            functionalKeyBackground = "#D9E0F2".toColorInt(),
+            functionalKeyPressedBackground = "#C4CFE9".toColorInt(),
+            functionalKeyText = "#141C4C".toColorInt(),
+            primaryAccentBackground = "#2B4EFF".toColorInt(),
+            primaryAccentPressedBackground = "#1A35CC".toColorInt(),
+            primaryAccentText = "#FFFFFF".toColorInt(),
+            previewBackground = "#10163E".toColorInt(),
+            previewBorder = "#2B4EFF".toColorInt(),
+            previewText = "#FFFFFF".toColorInt(),
+            suggestionChipBackground = "#FFFFFF".toColorInt(),
+            suggestionPrimaryBackground = "#EEF1FF".toColorInt(),
+            suggestionPrimaryBorder = "#2B4EFF".toColorInt(),
+            suggestionText = "#0E1328".toColorInt(),
+            secondaryHintText = "#667085".toColorInt()
         )
 
         val Dark = KeyboardThemePalette(
-            background = Color.parseColor("#0B0E1A"),
-            stripBackground = Color.parseColor("#12172A"),
-            keyBackground = Color.parseColor("#1E2540"),
-            keyPressedBackground = Color.parseColor("#2E3861"),
-            keyShadow = Color.parseColor("#060812"),
-            keyRipple = Color.parseColor("#386E86FF"),
-            keyText = Color.parseColor("#F1F4FB"),
-            keyHintText = Color.parseColor("#8D99BC"),
-            functionalKeyBackground = Color.parseColor("#151B30"),
-            functionalKeyPressedBackground = Color.parseColor("#252F54"),
-            functionalKeyText = Color.parseColor("#D2DAF2"),
-            primaryAccentBackground = Color.parseColor("#2B4EFF"),
-            primaryAccentPressedBackground = Color.parseColor("#1F3AD6"),
-            primaryAccentText = Color.parseColor("#FFFFFF"),
-            previewBackground = Color.parseColor("#2B4EFF"),
-            previewBorder = Color.parseColor("#6E86FF"),
-            previewText = Color.parseColor("#FFFFFF"),
-            suggestionChipBackground = Color.parseColor("#1E2540"),
-            suggestionPrimaryBackground = Color.parseColor("#1B276B"),
-            suggestionPrimaryBorder = Color.parseColor("#6E86FF"),
-            suggestionText = Color.parseColor("#F1F4FB"),
-            secondaryHintText = Color.parseColor("#9BA6C4")
+            background = "#0B0E1A".toColorInt(),
+            stripBackground = "#12172A".toColorInt(),
+            keyBackground = "#1E2540".toColorInt(),
+            keyPressedBackground = "#2E3861".toColorInt(),
+            keyShadow = "#060812".toColorInt(),
+            keyRipple = "#386E86FF".toColorInt(),
+            keyText = "#F1F4FB".toColorInt(),
+            keyHintText = "#8D99BC".toColorInt(),
+            functionalKeyBackground = "#151B30".toColorInt(),
+            functionalKeyPressedBackground = "#252F54".toColorInt(),
+            functionalKeyText = "#D2DAF2".toColorInt(),
+            primaryAccentBackground = "#2B4EFF".toColorInt(),
+            primaryAccentPressedBackground = "#1F3AD6".toColorInt(),
+            primaryAccentText = "#FFFFFF".toColorInt(),
+            previewBackground = "#2B4EFF".toColorInt(),
+            previewBorder = "#6E86FF".toColorInt(),
+            previewText = "#FFFFFF".toColorInt(),
+            suggestionChipBackground = "#1E2540".toColorInt(),
+            suggestionPrimaryBackground = "#1B276B".toColorInt(),
+            suggestionPrimaryBorder = "#6E86FF".toColorInt(),
+            suggestionText = "#F1F4FB".toColorInt(),
+            secondaryHintText = "#9BA6C4".toColorInt()
         )
     }
 }
