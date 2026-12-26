@@ -30,6 +30,7 @@ import com.hindimate.core.designsystem.component.SuggestionChip
 import com.hindimate.core.designsystem.theme.HindiMateTheme
 import com.hindimate.core.preferences.AppFoundationPreferences
 import com.hindimate.core.preferences.AppThemeMode
+import com.hindimate.core.preferences.KeyboardHeightMode
 import com.hindimate.domain.model.InputScriptMode
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -42,6 +43,8 @@ fun SettingsScreen(
     onSoundEnabledChange: (Boolean) -> Unit,
     onSuggestionsEnabledChange: (Boolean) -> Unit,
     onAutoCapitalizeEnabledChange: (Boolean) -> Unit,
+    onKeyboardHeightModeChange: (KeyboardHeightMode) -> Unit,
+    onShowNumberRowChange: (Boolean) -> Unit,
     onHistoryEnabledChange: (Boolean) -> Unit,
     onNavigateToKeyboardSetup: () -> Unit,
     onNavigateToHistory: () -> Unit,
@@ -160,6 +163,32 @@ fun SettingsScreen(
                         checked = preferences.autoCapitalizeEnabled,
                         onCheckedChange = onAutoCapitalizeEnabledChange
                     )
+                    SettingsItem(
+                        title = "Show Number Row",
+                        subtitle = "Always show 1–0 row above letters (long-press q–p also types digits)",
+                        checked = preferences.showNumberRow,
+                        onCheckedChange = onShowNumberRowChange
+                    )
+                    Column(modifier = Modifier.padding(horizontal = spacing.md, vertical = spacing.sm)) {
+                        Text(
+                            text = "Keyboard Key Height",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Spacer(modifier = Modifier.height(spacing.xs))
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+                            verticalArrangement = Arrangement.spacedBy(spacing.xs)
+                        ) {
+                            KeyboardHeightMode.entries.forEach { mode ->
+                                SuggestionChip(
+                                    text = mode.label,
+                                    selected = preferences.keyboardHeightMode == mode,
+                                    onClick = { onKeyboardHeightModeChange(mode) }
+                                )
+                            }
+                        }
+                    }
                 }
             }
 

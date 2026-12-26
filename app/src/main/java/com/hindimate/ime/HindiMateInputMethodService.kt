@@ -133,6 +133,14 @@ class HindiMateInputMethodService : InputMethodService(), HindiMateKeyboardView.
         controller?.onBackspace()
     }
 
+    override fun onDeleteWord() {
+        controller?.onDeleteWord()
+    }
+
+    override fun onCursorMove(deltaSteps: Int) {
+        controller?.onCursorMove(deltaSteps)
+    }
+
     override fun onEnter() {
         controller?.onEnter()
     }

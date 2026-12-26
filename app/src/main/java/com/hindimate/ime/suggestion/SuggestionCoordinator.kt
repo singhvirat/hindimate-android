@@ -57,7 +57,7 @@ class SuggestionCoordinator(
     }
 
     companion object {
-        const val DEFAULT_DEBOUNCE_MS = 30L
+        const val DEFAULT_DEBOUNCE_MS = 8L
         const val MAX_KEYBOARD_SUGGESTIONS = 5
     }
 }

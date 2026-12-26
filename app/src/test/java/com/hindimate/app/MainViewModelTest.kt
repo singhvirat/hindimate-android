@@ -5,6 +5,7 @@ import com.hindimate.app.share.SharedTextPayload
 import com.hindimate.core.preferences.AppFoundationPreferences
 import com.hindimate.core.preferences.AppPreferencesRepository
 import com.hindimate.core.preferences.AppThemeMode
+import com.hindimate.core.preferences.KeyboardHeightMode
 import com.hindimate.domain.model.InputScriptMode
 import io.mockk.coVerify
 import io.mockk.every
@@ -91,6 +92,8 @@ class MainViewModelTest {
         viewModel.setSoundEnabled(true)
         viewModel.setSuggestionsEnabled(false)
         viewModel.setAutoCapitalizeEnabled(false)
+        viewModel.setKeyboardHeightMode(KeyboardHeightMode.TALL)
+        viewModel.setShowNumberRow(true)
         viewModel.setHistoryEnabled(false)
         viewModel.setNotificationTranslationEnabled(true)
         viewModel.setNotificationAppAllowed("com.whatsapp", true)
@@ -102,6 +105,8 @@ class MainViewModelTest {
         coVerify { repository.setSoundEnabled(true) }
         coVerify { repository.setSuggestionsEnabled(false) }
         coVerify { repository.setAutoCapitalizeEnabled(false) }
+        coVerify { repository.setKeyboardHeightMode(KeyboardHeightMode.TALL) }
+        coVerify { repository.setShowNumberRow(true) }
         coVerify { repository.setHistoryEnabled(false) }
         coVerify { repository.setNotificationTranslationEnabled(true) }
         coVerify { repository.setNotificationAllowedPackages(setOf("com.whatsapp")) }

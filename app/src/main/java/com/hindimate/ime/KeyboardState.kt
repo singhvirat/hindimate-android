@@ -1,6 +1,7 @@
 package com.hindimate.ime
 
 import android.view.inputmethod.EditorInfo
+import com.hindimate.core.preferences.KeyboardHeightMode
 import com.hindimate.domain.model.InputScriptMode
 import com.hindimate.domain.model.TransliterationSuggestion
 
@@ -31,6 +32,8 @@ data class KeyboardState(
     val hapticsEnabled: Boolean = true,
     val soundEnabled: Boolean = false,
     val autoCapitalizeEnabled: Boolean = true,
+    val keyboardHeightMode: KeyboardHeightMode = KeyboardHeightMode.NORMAL,
+    val showNumberRow: Boolean = false,
     val isDarkTheme: Boolean = false
 ) {
     val isShifted: Boolean

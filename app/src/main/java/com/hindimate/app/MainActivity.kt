@@ -58,6 +58,8 @@ class MainActivity : ComponentActivity() {
                         onSoundEnabledChange = mainViewModel::setSoundEnabled,
                         onSuggestionsEnabledChange = mainViewModel::setSuggestionsEnabled,
                         onAutoCapitalizeEnabledChange = mainViewModel::setAutoCapitalizeEnabled,
+                        onKeyboardHeightModeChange = mainViewModel::setKeyboardHeightMode,
+                        onShowNumberRowChange = mainViewModel::setShowNumberRow,
                         onHistoryEnabledChange = mainViewModel::setHistoryEnabled,
                         onNotificationTranslationEnabledChange = mainViewModel::setNotificationTranslationEnabled,
                         onNotificationAppAllowedChange = mainViewModel::setNotificationAppAllowed,

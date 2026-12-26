@@ -61,6 +61,20 @@ class AndroidInputConnectionBridge(
         }.getOrDefault(false)
     }
 
+    override fun moveCursor(deltaSteps: Int): Boolean {
+        if (deltaSteps == 0) return false
+        val ic = connectionProvider() ?: return false
+        val keyCode = if (deltaSteps < 0) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT
+        val repeat = kotlin.math.abs(deltaSteps)
+        return runCatching {
+            repeat(repeat) {
+                ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, keyCode))
+                ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, keyCode))
+            }
+            true
+        }.getOrDefault(false)
+    }
+
     override fun performEditorAction(imeAction: Int): Boolean {
         val ic = connectionProvider() ?: return false
         return runCatching { ic.performEditorAction(imeAction) }.getOrDefault(false)

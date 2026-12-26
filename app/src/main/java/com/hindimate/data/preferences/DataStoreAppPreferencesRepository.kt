@@ -12,6 +12,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import com.hindimate.core.preferences.AppFoundationPreferences
 import com.hindimate.core.preferences.AppPreferencesRepository
 import com.hindimate.core.preferences.AppThemeMode
+import com.hindimate.core.preferences.KeyboardHeightMode
 import com.hindimate.domain.model.InputScriptMode
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
@@ -38,6 +39,8 @@ class DataStoreAppPreferencesRepository @Inject constructor(
         val SOUND_ENABLED = booleanPreferencesKey("sound_enabled")
         val SUGGESTIONS_ENABLED = booleanPreferencesKey("suggestions_enabled")
         val AUTO_CAPITALIZE_ENABLED = booleanPreferencesKey("auto_capitalize_enabled")
+        val KEYBOARD_HEIGHT_MODE = stringPreferencesKey("keyboard_height_mode")
+        val SHOW_NUMBER_ROW = booleanPreferencesKey("show_number_row")
         val HISTORY_ENABLED = booleanPreferencesKey("history_enabled")
         val NOTIFICATION_TRANSLATION_ENABLED = booleanPreferencesKey("notification_translation_enabled")
         val NOTIFICATION_ALLOWED_PACKAGES = stringSetPreferencesKey("notification_allowed_packages")
@@ -60,6 +63,9 @@ class DataStoreAppPreferencesRepository @Inject constructor(
                 val scriptName = prefs[Keys.DEFAULT_SCRIPT_MODE] ?: InputScriptMode.HINGLISH_TO_HINDI.name
                 val scriptMode = runCatching { InputScriptMode.valueOf(scriptName) }
                     .getOrDefault(InputScriptMode.HINGLISH_TO_HINDI)
+                val heightName = prefs[Keys.KEYBOARD_HEIGHT_MODE] ?: KeyboardHeightMode.NORMAL.name
+                val heightMode = runCatching { KeyboardHeightMode.valueOf(heightName) }
+                    .getOrDefault(KeyboardHeightMode.NORMAL)
 
                 AppFoundationPreferences(
                     themeMode = themeMode,
@@ -69,6 +75,8 @@ class DataStoreAppPreferencesRepository @Inject constructor(
                     soundEnabled = prefs[Keys.SOUND_ENABLED] ?: false,
                     suggestionsEnabled = prefs[Keys.SUGGESTIONS_ENABLED] ?: true,
                     autoCapitalizeEnabled = prefs[Keys.AUTO_CAPITALIZE_ENABLED] ?: true,
+                    keyboardHeightMode = heightMode,
+                    showNumberRow = prefs[Keys.SHOW_NUMBER_ROW] ?: false,
                     historyEnabled = prefs[Keys.HISTORY_ENABLED] ?: true,
                     notificationTranslationEnabled = prefs[Keys.NOTIFICATION_TRANSLATION_ENABLED] ?: false,
                     notificationAllowedPackages = prefs[Keys.NOTIFICATION_ALLOWED_PACKAGES] ?: emptySet(),
@@ -102,6 +110,14 @@ class DataStoreAppPreferencesRepository @Inject constructor(
 
     override suspend fun setAutoCapitalizeEnabled(enabled: Boolean) {
         context.appPreferencesDataStore.edit { it[Keys.AUTO_CAPITALIZE_ENABLED] = enabled }
+    }
+
+    override suspend fun setKeyboardHeightMode(mode: KeyboardHeightMode) {
+        context.appPreferencesDataStore.edit { it[Keys.KEYBOARD_HEIGHT_MODE] = mode.name }
+    }
+
+    override suspend fun setShowNumberRow(show: Boolean) {
+        context.appPreferencesDataStore.edit { it[Keys.SHOW_NUMBER_ROW] = show }
     }
 
     override suspend fun setHistoryEnabled(enabled: Boolean) {

@@ -20,6 +20,7 @@ import androidx.navigation.compose.rememberNavController
 import com.hindimate.app.share.SharedTextEvent
 import com.hindimate.core.preferences.AppFoundationPreferences
 import com.hindimate.core.preferences.AppThemeMode
+import com.hindimate.core.preferences.KeyboardHeightMode
 import com.hindimate.domain.model.InputScriptMode
 import com.hindimate.feature.history.HistoryScreen
 import com.hindimate.feature.home.HomeScreen
@@ -44,6 +45,8 @@ fun HindiMateAppShell(
     onSoundEnabledChange: (Boolean) -> Unit = {},
     onSuggestionsEnabledChange: (Boolean) -> Unit = {},
     onAutoCapitalizeEnabledChange: (Boolean) -> Unit = {},
+    onKeyboardHeightModeChange: (KeyboardHeightMode) -> Unit = {},
+    onShowNumberRowChange: (Boolean) -> Unit = {},
     onHistoryEnabledChange: (Boolean) -> Unit = {},
     onNotificationTranslationEnabledChange: (Boolean) -> Unit = {},
     onNotificationAppAllowedChange: (String, Boolean) -> Unit = { _, _ -> },
@@ -204,6 +207,8 @@ fun HindiMateAppShell(
                     onSoundEnabledChange = onSoundEnabledChange,
                     onSuggestionsEnabledChange = onSuggestionsEnabledChange,
                     onAutoCapitalizeEnabledChange = onAutoCapitalizeEnabledChange,
+                    onKeyboardHeightModeChange = onKeyboardHeightModeChange,
+                    onShowNumberRowChange = onShowNumberRowChange,
                     onHistoryEnabledChange = onHistoryEnabledChange,
                     onNavigateToKeyboardSetup = {
                         navController.navigate(HindiMateDestination.KEYBOARD_SETUP.route)

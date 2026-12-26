@@ -19,6 +19,7 @@ class KeyboardEngineTest {
         var performedAction: Int? = null
         var sendEnterCalls: Int = 0
         var finishComposingCalls: Int = 0
+        var cursorMovedDelta: Int = 0
 
         override fun getTextBeforeCursor(maxChars: Int): String =
             (committed.toString() + composing).takeLast(maxChars)
@@ -52,6 +53,11 @@ class KeyboardEngineTest {
                 val remove = count.coerceAtMost(committed.length)
                 committed.delete(committed.length - remove, committed.length)
             }
+            return true
+        }
+
+        override fun moveCursor(deltaSteps: Int): Boolean {
+            cursorMovedDelta += deltaSteps
             return true
         }
 
@@ -236,5 +242,35 @@ class KeyboardEngineTest {
         assertEquals(KeyboardLayer.EMOJI, engine.state.layer)
         engine.onEmojiSelected("🙏")
         assertEquals("🙏", bridge.fullText())
+    }
+
+    @Test
+    fun `cursor move finishes composing and forwards delta steps`() {
+        engine.onStartInput(false, false, EditorInfo.IME_ACTION_NONE, true, InputScriptMode.HINGLISH_TO_HINDI)
+        "kal".forEach { engine.onCharacter(it.toString()) }
+
+        engine.onCursorMove(-2)
+        assertEquals("", engine.state.composingWord)
+        assertEquals(-2, bridge.cursorMovedDelta)
+        assertTrue(bridge.finishComposingCalls >= 1)
+    }
+
+    @Test
+    fun `deleteWord clears composing or removes last committed word`() {
+        engine.onStartInput(false, false, EditorInfo.IME_ACTION_NONE, true, InputScriptMode.ENGLISH)
+        "hello world".forEach { engine.onCharacter(it.toString()) }
+
+        engine.onDeleteWord()
+        assertEquals("Hello ", bridge.fullText())
+
+        engine.onDeleteWord()
+        assertEquals("", bridge.fullText())
+
+        engine.onToggleScriptMode()
+        "namaste".forEach { engine.onCharacter(it.toString()) }
+        assertEquals("namaste", engine.state.composingWord)
+        engine.onDeleteWord()
+        assertEquals("", engine.state.composingWord)
+        assertEquals("", bridge.fullText())
     }
 }

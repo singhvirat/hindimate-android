@@ -69,6 +69,8 @@ class KeyboardController(
                     soundEnabled = prefs.soundEnabled,
                     suggestionsEnabled = prefs.suggestionsEnabled,
                     autoCapitalizeEnabled = prefs.autoCapitalizeEnabled,
+                    keyboardHeightMode = prefs.keyboardHeightMode,
+                    showNumberRow = prefs.showNumberRow,
                     isDarkTheme = resolveDarkTheme(prefs.themeMode),
                     applyDefaultScript = false
                 )
@@ -103,6 +105,8 @@ class KeyboardController(
             soundEnabled = latestPrefs.soundEnabled,
             suggestionsEnabled = latestPrefs.suggestionsEnabled,
             autoCapitalizeEnabled = latestPrefs.autoCapitalizeEnabled,
+            keyboardHeightMode = latestPrefs.keyboardHeightMode,
+            showNumberRow = latestPrefs.showNumberRow,
             isDarkTheme = resolveDarkTheme(latestPrefs.themeMode),
             applyDefaultScript = false
         )
@@ -136,6 +140,14 @@ class KeyboardController(
 
     fun onBackspace() {
         _state.value = engine.onBackspace()
+    }
+
+    fun onDeleteWord() {
+        _state.value = engine.onDeleteWord()
+    }
+
+    fun onCursorMove(deltaSteps: Int) {
+        _state.value = engine.onCursorMove(deltaSteps)
     }
 
     fun onEnter() {

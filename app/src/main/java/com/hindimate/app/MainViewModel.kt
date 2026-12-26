@@ -7,6 +7,7 @@ import com.hindimate.app.share.SharedTextPayload
 import com.hindimate.core.preferences.AppFoundationPreferences
 import com.hindimate.core.preferences.AppPreferencesRepository
 import com.hindimate.core.preferences.AppThemeMode
+import com.hindimate.core.preferences.KeyboardHeightMode
 import com.hindimate.domain.model.InputScriptMode
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -88,6 +89,18 @@ class MainViewModel @Inject constructor(
     fun setAutoCapitalizeEnabled(enabled: Boolean) {
         viewModelScope.launch {
             preferencesRepository.setAutoCapitalizeEnabled(enabled)
+        }
+    }
+
+    fun setKeyboardHeightMode(mode: KeyboardHeightMode) {
+        viewModelScope.launch {
+            preferencesRepository.setKeyboardHeightMode(mode)
+        }
+    }
+
+    fun setShowNumberRow(show: Boolean) {
+        viewModelScope.launch {
+            preferencesRepository.setShowNumberRow(show)
         }
     }
 

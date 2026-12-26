@@ -8,6 +8,8 @@ sealed interface KeySpec {
     data class Character(
         val label: String,
         val value: String = label,
+        val longPressHint: String? = null,
+        val longPressOptions: List<String> = emptyList(),
         override val weight: Float = 1f
     ) : KeySpec
 
@@ -29,11 +31,36 @@ sealed interface KeySpec {
 
 object KeyboardLayouts {
 
+    val numberRow: List<KeySpec> = listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "0")
+        .map { KeySpec.Character(it) }
+
+    private val topAlphaRow: List<KeySpec> = listOf(
+        "q" to "1",
+        "w" to "2",
+        "e" to "3",
+        "r" to "4",
+        "t" to "5",
+        "y" to "6",
+        "u" to "7",
+        "i" to "8",
+        "o" to "9",
+        "p" to "0"
+    ).map { (letter, digit) ->
+        KeySpec.Character(
+            label = letter,
+            value = letter,
+            longPressHint = digit,
+            longPressOptions = listOf(digit)
+        )
+    }
+
     val alphaRows: List<List<KeySpec>> = listOf(
-        listOf("q", "w", "e", "r", "t", "y", "u", "i", "o", "p").map { KeySpec.Character(it) },
+        topAlphaRow,
         buildList {
             add(KeySpec.Spacer(0.5f))
-            listOf("a", "s", "d", "f", "g", "h", "j", "k", "l").forEach { add(KeySpec.Character(it)) }
+            listOf("a", "s", "d", "f", "g", "h", "j", "k", "l").forEach {
+                add(KeySpec.Character(it))
+            }
             add(KeySpec.Spacer(0.5f))
         },
         buildList {
@@ -43,13 +70,30 @@ object KeyboardLayouts {
         },
         listOf(
             KeySpec.LayerSwitch("?123", KeyboardLayer.SYMBOLS_PRIMARY, weight = 1.4f),
-            KeySpec.Character(",", weight = 1.0f),
+            KeySpec.Character(
+                label = ",",
+                longPressHint = "₹",
+                longPressOptions = listOf("₹", "'", "\"", ":", ";"),
+                weight = 1.0f
+            ),
             KeySpec.GlobeSwitch(weight = 1.1f),
             KeySpec.Space(weight = 4.0f),
-            KeySpec.Character(".", weight = 1.0f),
+            KeySpec.Character(
+                label = ".",
+                longPressHint = "?",
+                longPressOptions = listOf("?", "!", ",", "-", "@", "/"),
+                weight = 1.0f
+            ),
             KeySpec.Enter(weight = 1.5f)
         )
     )
+
+    fun alphaRowsWithOptionalNumbers(showNumberRow: Boolean): List<List<KeySpec>> {
+        if (!showNumberRow) return alphaRows
+        val compactTopRow = listOf("q", "w", "e", "r", "t", "y", "u", "i", "o", "p")
+            .map { KeySpec.Character(it) }
+        return listOf(numberRow, compactTopRow) + alphaRows.drop(1)
+    }
 
     val symbolsPrimaryRows: List<List<KeySpec>> = listOf(
         listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "0").map { KeySpec.Character(it) },

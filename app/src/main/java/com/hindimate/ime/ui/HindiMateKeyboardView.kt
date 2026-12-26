@@ -1,10 +1,14 @@
 package com.hindimate.ime.ui
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Typeface
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
 import android.graphics.drawable.RippleDrawable
+import android.graphics.drawable.StateListDrawable
 import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
@@ -14,22 +18,29 @@ import android.view.Gravity
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
+import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
+import android.widget.PopupWindow
 import android.widget.TextView
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import com.hindimate.core.preferences.KeyboardHeightMode
 import com.hindimate.domain.model.InputScriptMode
 import com.hindimate.domain.model.TransliterationSuggestion
 import com.hindimate.ime.KeyboardLayer
 import com.hindimate.ime.KeyboardState
 import com.hindimate.ime.ShiftState
+import kotlin.math.abs
 
 /**
- * Lightweight, responsive Android View-based keyboard layout host.
- * Avoids Compose WindowRecomposer overhead inside InputMethodService.
+ * Lightweight, tactile Android View-based keyboard layout host.
+ * Features floating key previews, immediate ACTION_DOWN haptics, 3D keycap depth,
+ * zero dead-gap row hit testing, long-press digits/punctuation, and spacebar cursor swipe.
  */
+@SuppressLint("ClickableViewAccessibility")
 class HindiMateKeyboardView(
     context: Context,
     private val listener: KeyboardActionListener
@@ -39,6 +50,8 @@ class HindiMateKeyboardView(
         fun onCharacter(text: String)
         fun onSpace()
         fun onBackspace()
+        fun onDeleteWord()
+        fun onCursorMove(deltaSteps: Int)
         fun onEnter()
         fun onShift(doubleTap: Boolean)
         fun onToggleScriptMode()
@@ -48,6 +61,13 @@ class HindiMateKeyboardView(
         fun onSwitchKeyboard()
         fun onOpenSettings()
     }
+
+    private class KeyCapView(
+        context: Context,
+        val spec: KeySpec,
+        val mainLabel: TextView,
+        val hintLabel: TextView?
+    ) : FrameLayout(context)
 
     private val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -59,19 +79,26 @@ class HindiMateKeyboardView(
     private val settingsButton: TextView
     private val keysContainer: LinearLayout
 
+    private val previewContainer: LinearLayout
+    private val previewPopup: PopupWindow
+    private var previewPopupAnchorX = 0
+    private var previewPopupAnchorY = 0
+    private var previewOptionViews = mutableListOf<TextView>()
+
     private var currentState = KeyboardState()
     private var renderedLayer: KeyboardLayer? = null
     private var renderedDarkTheme: Boolean? = null
+    private var renderedHeightMode: KeyboardHeightMode? = null
+    private var renderedShowNumberRow: Boolean? = null
     private var lastShiftTapTime = 0L
 
-    private val keyViews = mutableListOf<Pair<KeySpec, TextView>>()
+    private val keyViews = mutableListOf<KeyCapView>()
     private var repeatDeleteRunnable: Runnable? = null
 
     init {
         orientation = VERTICAL
         layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
 
-        // Ensure bottom keys clear system navigation/gesture bar insets
         ViewCompat.setOnApplyWindowInsetsListener(this) { view, insets ->
             val navBottom = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
             view.setPadding(0, dp(4), 0, navBottom + dp(6))
@@ -138,6 +165,23 @@ class HindiMateKeyboardView(
         addView(stripContainer)
         addView(keysContainer)
 
+        previewContainer = LinearLayout(context).apply {
+            orientation = HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(dp(6), dp(4), dp(6), dp(4))
+            elevation = dpFloat(8f)
+        }
+        previewPopup = PopupWindow(
+            previewContainer,
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            false
+        ).apply {
+            isTouchable = false
+            isFocusable = false
+            isClippingEnabled = false
+        }
+
         render(currentState)
     }
 
@@ -149,53 +193,64 @@ class HindiMateKeyboardView(
         stripContainer.setBackgroundColor(palette.stripBackground)
         settingsButton.setTextColor(palette.secondaryHintText)
 
-        // Update language indicator pill
         val isHindiMode = state.scriptMode == InputScriptMode.HINGLISH_TO_HINDI
         languagePill.text = if (isHindiMode) "हिं" else "EN"
-        languagePill.setTextColor(palette.primaryAccentText)
+        languagePill.setTextColor(
+            if (isHindiMode) palette.primaryAccentText else palette.functionalKeyText
+        )
         languagePill.background = roundedRippleDrawable(
             fillColor = if (isHindiMode) palette.primaryAccentBackground else palette.functionalKeyBackground,
             rippleColor = palette.keyRipple,
             radiusDp = 14f
         )
-        if (!isHindiMode) {
-            languagePill.setTextColor(palette.functionalKeyText)
-        }
 
-        // Rebuild key rows only when layer or theme changes
-        if (renderedLayer != state.layer || renderedDarkTheme != state.isDarkTheme) {
-            rebuildKeys(state.layer, palette)
+        val needsRebuild = renderedLayer != state.layer ||
+            renderedDarkTheme != state.isDarkTheme ||
+            renderedHeightMode != state.keyboardHeightMode ||
+            renderedShowNumberRow != state.showNumberRow
+
+        if (needsRebuild) {
+            dismissPreview()
+            rebuildKeys(state, palette)
             renderedLayer = state.layer
             renderedDarkTheme = state.isDarkTheme
+            renderedHeightMode = state.keyboardHeightMode
+            renderedShowNumberRow = state.showNumberRow
         }
 
         updateDynamicKeyLabels(state, palette)
         renderSuggestionStrip(state, palette)
     }
 
-    private fun rebuildKeys(layer: KeyboardLayer, palette: KeyboardThemePalette) {
+    private fun rebuildKeys(state: KeyboardState, palette: KeyboardThemePalette) {
         keysContainer.removeAllViews()
         keyViews.clear()
 
-        val rows = when (layer) {
-            KeyboardLayer.ALPHA -> KeyboardLayouts.alphaRows
+        val rows = when (state.layer) {
+            KeyboardLayer.ALPHA -> KeyboardLayouts.alphaRowsWithOptionalNumbers(state.showNumberRow)
             KeyboardLayer.SYMBOLS_PRIMARY -> KeyboardLayouts.symbolsPrimaryRows
             KeyboardLayer.SYMBOLS_SECONDARY -> KeyboardLayouts.symbolsSecondaryRows
             KeyboardLayer.EMOJI -> KeyboardLayouts.emojiRows
         }
 
-        val keyHeight = if (layer == KeyboardLayer.EMOJI) dp(44) else dp(48)
+        val baseHeightDp = state.keyboardHeightMode.keyHeightDp
+        val keyHeight = when {
+            state.layer == KeyboardLayer.EMOJI -> dp((baseHeightDp - 4).coerceAtLeast(38))
+            state.layer == KeyboardLayer.ALPHA && state.showNumberRow -> dp((baseHeightDp - 4).coerceAtLeast(38))
+            else -> dp(baseHeightDp)
+        }
 
         for (row in rows) {
             val rowLayout = LinearLayout(context).apply {
                 orientation = HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, keyHeight).apply {
-                    topMargin = dp(3)
-                    bottomMargin = dp(3)
+                    topMargin = dp(2.5f)
+                    bottomMargin = dp(2.5f)
                 }
             }
 
+            val rowKeyCaps = mutableListOf<KeyCapView>()
             for (spec in row) {
                 if (spec is KeySpec.Spacer) {
                     rowLayout.addView(View(context).apply {
@@ -204,16 +259,18 @@ class HindiMateKeyboardView(
                     continue
                 }
 
-                val keyView = createKeyButton(spec, palette)
-                keyViews.add(spec to keyView)
-                rowLayout.addView(keyView)
+                val keyCap = createKeyCapView(spec, palette)
+                keyViews.add(keyCap)
+                rowKeyCaps.add(keyCap)
+                rowLayout.addView(keyCap)
             }
 
+            wireRowTouch(rowLayout, rowKeyCaps, palette)
             keysContainer.addView(rowLayout)
         }
     }
 
-    private fun createKeyButton(spec: KeySpec, palette: KeyboardThemePalette): TextView {
+    private fun createKeyCapView(spec: KeySpec, palette: KeyboardThemePalette): KeyCapView {
         val isFunctional = spec is KeySpec.Shift ||
             spec is KeySpec.Backspace ||
             spec is KeySpec.LayerSwitch ||
@@ -225,17 +282,22 @@ class HindiMateKeyboardView(
             isFunctional -> palette.functionalKeyBackground
             else -> palette.keyBackground
         }
+        val pressedBg = when {
+            isPrimary -> palette.primaryAccentPressedBackground
+            isFunctional -> palette.functionalKeyPressedBackground
+            else -> palette.keyPressedBackground
+        }
         val textColor = when {
             isPrimary -> palette.primaryAccentText
             isFunctional -> palette.functionalKeyText
             else -> palette.keyText
         }
 
-        return TextView(context).apply {
-            layoutParams = LayoutParams(0, LayoutParams.MATCH_PARENT, spec.weight).apply {
-                marginStart = dp(2.5f)
-                marginEnd = dp(2.5f)
-            }
+        val mainLabel = TextView(context).apply {
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
             gravity = Gravity.CENTER
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
@@ -251,8 +313,6 @@ class HindiMateKeyboardView(
                 }
             )
             typeface = if (isFunctional || isPrimary) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
-            background = roundedRippleDrawable(bg, palette.keyRipple, radiusDp = 8f)
-
             text = when (spec) {
                 is KeySpec.Character -> spec.label
                 is KeySpec.Shift -> "⇧"
@@ -264,6 +324,38 @@ class HindiMateKeyboardView(
                 is KeySpec.Emoji -> spec.glyph
                 is KeySpec.Spacer -> ""
             }
+        }
+
+        val hintText = (spec as? KeySpec.Character)?.longPressHint
+        val hintLabel = if (hintText != null) {
+            TextView(context).apply {
+                layoutParams = FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.WRAP_CONTENT,
+                    FrameLayout.LayoutParams.WRAP_CONTENT,
+                    Gravity.TOP or Gravity.END
+                ).apply {
+                    topMargin = dp(2)
+                    marginEnd = dp(4)
+                }
+                text = hintText
+                setTextColor(palette.keyHintText)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 9.5f)
+                typeface = Typeface.DEFAULT_BOLD
+            }
+        } else {
+            null
+        }
+
+        val cap = KeyCapView(context, spec, mainLabel, hintLabel).apply {
+            layoutParams = LayoutParams(0, LayoutParams.MATCH_PARENT, spec.weight).apply {
+                marginStart = dp(2.5f)
+                marginEnd = dp(2.5f)
+            }
+            background = tactileKeyDrawable(
+                normalColor = bg,
+                pressedColor = pressedBg,
+                shadowColor = palette.keyShadow
+            )
             contentDescription = when (spec) {
                 is KeySpec.Character -> spec.label
                 is KeySpec.Shift -> "Shift"
@@ -275,91 +367,389 @@ class HindiMateKeyboardView(
                 is KeySpec.Emoji -> "Emoji ${spec.glyph}"
                 is KeySpec.Spacer -> null
             }
-
-            when (spec) {
-                is KeySpec.Backspace -> wireBackspaceTouch(this)
-                is KeySpec.Shift -> setOnClickListener {
-                    emitFeedback(this)
-                    val now = System.currentTimeMillis()
-                    val doubleTap = (now - lastShiftTapTime) < 320L
-                    lastShiftTapTime = if (doubleTap) 0L else now
-                    listener.onShift(doubleTap)
-                }
-                is KeySpec.Character -> setOnClickListener {
-                    emitFeedback(this)
-                    val out = if (currentState.layer == KeyboardLayer.ALPHA && currentState.isShifted) {
-                        spec.value.uppercase()
-                    } else {
-                        spec.value
-                    }
-                    listener.onCharacter(out)
-                }
-                is KeySpec.Space -> {
-                    setOnClickListener {
-                        emitFeedback(this)
-                        listener.onSpace()
-                    }
-                    setOnLongClickListener {
-                        emitFeedback(this)
-                        listener.onSwitchKeyboard()
-                        true
-                    }
-                }
-                is KeySpec.Enter -> setOnClickListener {
-                    emitFeedback(this)
-                    listener.onEnter()
-                }
-                is KeySpec.LayerSwitch -> setOnClickListener {
-                    emitFeedback(this)
-                    listener.onSwitchLayer(spec.targetLayer)
-                }
-                is KeySpec.GlobeSwitch -> {
-                    setOnClickListener {
-                        emitFeedback(this)
-                        listener.onSwitchKeyboard()
-                    }
-                }
-                is KeySpec.Emoji -> setOnClickListener {
-                    emitFeedback(this)
-                    listener.onEmojiClick(spec.glyph)
-                }
-                is KeySpec.Spacer -> Unit
-            }
+            addView(mainLabel)
+            if (hintLabel != null) addView(hintLabel)
         }
+        return cap
     }
 
-    private fun wireBackspaceTouch(button: TextView) {
-        button.setOnTouchListener { view, event ->
+    /**
+     * Unified row-level touch handling eliminates dead zones between keys,
+     * fires haptics immediately on ACTION_DOWN, supports key preview popups,
+     * long-press numbers/punctuation, and spacebar cursor swipe.
+     */
+    private fun wireRowTouch(
+        rowLayout: LinearLayout,
+        rowCaps: List<KeyCapView>,
+        palette: KeyboardThemePalette
+    ) {
+        var activeCap: KeyCapView? = null
+        var longPressTriggered = false
+        var multiOptionsActive = false
+        var activeMultiOptions: List<String> = emptyList()
+        var selectedMultiIndex = 0
+        var longPressRunnable: Runnable? = null
+
+        var downX = 0f
+        var lastCursorX = 0f
+        var isCursorDragging = false
+        var wordDeletedBySwipe = false
+        var backspaceRepeatCount = 0
+
+        val cursorStepPx = dpFloat(16f)
+        val backspaceSwipePx = dpFloat(36f)
+
+        fun cancelLongPress() {
+            longPressRunnable?.let { mainHandler.removeCallbacks(it) }
+            longPressRunnable = null
+        }
+
+        fun resetTouchState() {
+            cancelLongPress()
+            stopRepeatDelete()
+            activeCap?.isPressed = false
+            activeCap = null
+            longPressTriggered = false
+            multiOptionsActive = false
+            activeMultiOptions = emptyList()
+            selectedMultiIndex = 0
+            isCursorDragging = false
+            wordDeletedBySwipe = false
+            backspaceRepeatCount = 0
+            dismissPreview()
+        }
+
+        fun activateKeyCap(cap: KeyCapView) {
+            if (activeCap === cap) return
+            cancelLongPress()
+            stopRepeatDelete()
+            activeCap?.isPressed = false
+            activeCap = cap
+            cap.isPressed = true
+
+            when (val spec = cap.spec) {
+                is KeySpec.Backspace -> {
+                    emitFeedback(cap)
+                    listener.onBackspace()
+                    backspaceRepeatCount = 0
+                    val runnable = object : Runnable {
+                        override fun run() {
+                            if (activeCap !== cap) return
+                            backspaceRepeatCount++
+                            emitFeedback(cap)
+                            if (backspaceRepeatCount >= 10) {
+                                listener.onDeleteWord()
+                                mainHandler.postDelayed(this, 160L)
+                            } else {
+                                listener.onBackspace()
+                                mainHandler.postDelayed(this, 60L)
+                            }
+                        }
+                    }
+                    repeatDeleteRunnable = runnable
+                    mainHandler.postDelayed(runnable, 380L)
+                }
+
+                is KeySpec.Space -> {
+                    emitFeedback(cap)
+                    val runnable = Runnable {
+                        if (activeCap === cap && !isCursorDragging) {
+                            longPressTriggered = true
+                            emitLongPressHaptic(cap)
+                            listener.onSwitchKeyboard()
+                        }
+                    }
+                    longPressRunnable = runnable
+                    mainHandler.postDelayed(runnable, 520L)
+                }
+
+                is KeySpec.Character -> {
+                    emitFeedback(cap)
+                    val displayGlyph = if (currentState.layer == KeyboardLayer.ALPHA && currentState.isShifted) {
+                        spec.label.uppercase()
+                    } else {
+                        spec.label
+                    }
+                    showSinglePreview(cap, displayGlyph, palette)
+
+                    if (spec.longPressOptions.isNotEmpty()) {
+                        val runnable = Runnable {
+                            if (activeCap !== cap) return@Runnable
+                            longPressTriggered = true
+                            emitLongPressHaptic(cap)
+                            if (spec.longPressOptions.size == 1) {
+                                showSinglePreview(cap, spec.longPressOptions.first(), palette)
+                            } else {
+                                multiOptionsActive = true
+                                activeMultiOptions = spec.longPressOptions
+                                selectedMultiIndex = 0
+                                showMultiOptionPreview(cap, spec.longPressOptions, 0, palette)
+                            }
+                        }
+                        longPressRunnable = runnable
+                        mainHandler.postDelayed(runnable, 380L)
+                    }
+                }
+
+                is KeySpec.Emoji -> {
+                    emitFeedback(cap)
+                    showSinglePreview(cap, spec.glyph, palette)
+                }
+
+                else -> {
+                    emitFeedback(cap)
+                }
+            }
+        }
+
+        rowLayout.setOnTouchListener { _, event ->
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
-                    view.isPressed = true
-                    emitFeedback(view)
-                    listener.onBackspace()
-                    startRepeatDelete(view)
+                    downX = event.x
+                    lastCursorX = event.x
+                    isCursorDragging = false
+                    longPressTriggered = false
+                    multiOptionsActive = false
+                    wordDeletedBySwipe = false
+                    val cap = findNearestKeyCap(rowCaps, event.x) ?: return@setOnTouchListener false
+                    activateKeyCap(cap)
                     true
                 }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                    view.isPressed = false
-                    stopRepeatDelete()
+
+                MotionEvent.ACTION_MOVE -> {
+                    val current = activeCap ?: return@setOnTouchListener false
+                    if (multiOptionsActive && activeMultiOptions.isNotEmpty()) {
+                        val idx = resolvePopupOptionIndex(event.rawX, activeMultiOptions.size)
+                        if (idx != selectedMultiIndex) {
+                            selectedMultiIndex = idx
+                            emitFeedback(current)
+                            updateMultiOptionSelection(idx, palette)
+                        }
+                        return@setOnTouchListener true
+                    }
+
+                    when (current.spec) {
+                        is KeySpec.Space -> {
+                            val totalDx = event.x - downX
+                            if (!isCursorDragging && abs(totalDx) >= cursorStepPx) {
+                                isCursorDragging = true
+                                cancelLongPress()
+                                current.mainLabel.text = "◂  Cursor  ▸"
+                            }
+                            if (isCursorDragging) {
+                                val stepDx = event.x - lastCursorX
+                                val steps = (stepDx / cursorStepPx).toInt()
+                                if (steps != 0) {
+                                    lastCursorX += steps * cursorStepPx
+                                    emitFeedback(current)
+                                    listener.onCursorMove(steps)
+                                }
+                            }
+                        }
+
+                        is KeySpec.Backspace -> {
+                            if (!wordDeletedBySwipe && (downX - event.x) >= backspaceSwipePx) {
+                                wordDeletedBySwipe = true
+                                stopRepeatDelete()
+                                emitLongPressHaptic(current)
+                                listener.onDeleteWord()
+                            }
+                        }
+
+                        is KeySpec.Character, is KeySpec.Emoji -> {
+                            if (!longPressTriggered) {
+                                val hovered = findNearestKeyCap(rowCaps, event.x)
+                                if (hovered != null && hovered !== current &&
+                                    (hovered.spec is KeySpec.Character || hovered.spec is KeySpec.Emoji)
+                                ) {
+                                    activateKeyCap(hovered)
+                                }
+                            }
+                        }
+
+                        else -> Unit
+                    }
                     true
                 }
+
+                MotionEvent.ACTION_UP -> {
+                    val current = activeCap
+                    if (current != null) {
+                        when (val spec = current.spec) {
+                            is KeySpec.Character -> {
+                                val textToCommit = when {
+                                    multiOptionsActive && activeMultiOptions.isNotEmpty() ->
+                                        activeMultiOptions[selectedMultiIndex]
+                                    longPressTriggered && spec.longPressOptions.isNotEmpty() ->
+                                        spec.longPressOptions.first()
+                                    currentState.layer == KeyboardLayer.ALPHA && currentState.isShifted ->
+                                        spec.value.uppercase()
+                                    else -> spec.value
+                                }
+                                listener.onCharacter(textToCommit)
+                            }
+                            is KeySpec.Emoji -> listener.onEmojiClick(spec.glyph)
+                            is KeySpec.Space -> {
+                                if (isCursorDragging) {
+                                    updateDynamicKeyLabels(currentState, palette)
+                                } else if (!longPressTriggered) {
+                                    listener.onSpace()
+                                }
+                            }
+                            is KeySpec.Shift -> {
+                                val now = System.currentTimeMillis()
+                                val doubleTap = (now - lastShiftTapTime) < 320L
+                                lastShiftTapTime = if (doubleTap) 0L else now
+                                listener.onShift(doubleTap)
+                            }
+                            is KeySpec.Enter -> listener.onEnter()
+                            is KeySpec.LayerSwitch -> listener.onSwitchLayer(spec.targetLayer)
+                            is KeySpec.GlobeSwitch -> listener.onSwitchKeyboard()
+                            is KeySpec.Backspace, is KeySpec.Spacer -> Unit
+                        }
+                    }
+                    resetTouchState()
+                    true
+                }
+
+                MotionEvent.ACTION_CANCEL -> {
+                    if (isCursorDragging) {
+                        updateDynamicKeyLabels(currentState, palette)
+                    }
+                    resetTouchState()
+                    true
+                }
+
                 else -> false
             }
         }
     }
 
-    private fun startRepeatDelete(view: View) {
-        stopRepeatDelete()
-        val runnable = object : Runnable {
-            override fun run() {
-                if (!view.isPressed) return
-                emitFeedback(view)
-                listener.onBackspace()
-                mainHandler.postDelayed(this, 65L)
+    private fun findNearestKeyCap(rowCaps: List<KeyCapView>, x: Float): KeyCapView? {
+        if (rowCaps.isEmpty()) return null
+        var closest: KeyCapView? = null
+        var minDistance = Float.MAX_VALUE
+        for (cap in rowCaps) {
+            if (x >= cap.left && x <= cap.right) {
+                return cap
+            }
+            val center = (cap.left + cap.right) / 2f
+            val dist = abs(x - center)
+            if (dist < minDistance) {
+                minDistance = dist
+                closest = cap
             }
         }
-        repeatDeleteRunnable = runnable
-        mainHandler.postDelayed(runnable, 380L)
+        return closest
+    }
+
+    private fun showSinglePreview(anchor: View, glyph: String, palette: KeyboardThemePalette) {
+        if (windowToken == null) return
+        previewContainer.removeAllViews()
+        previewOptionViews.clear()
+
+        previewContainer.background = previewCardDrawable(palette)
+        val label = TextView(context).apply {
+            text = glyph
+            setTextColor(palette.previewText)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 26f)
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+            minWidth = dp(46)
+            minHeight = dp(52)
+        }
+        previewContainer.addView(label)
+
+        showPreviewAtAnchor(anchor)
+    }
+
+    private fun showMultiOptionPreview(
+        anchor: View,
+        options: List<String>,
+        selectedIdx: Int,
+        palette: KeyboardThemePalette
+    ) {
+        if (windowToken == null) return
+        previewContainer.removeAllViews()
+        previewOptionViews.clear()
+
+        previewContainer.background = previewCardDrawable(palette)
+        options.forEachIndexed { index, option ->
+            val optView = TextView(context).apply {
+                text = option
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
+                typeface = Typeface.DEFAULT_BOLD
+                gravity = Gravity.CENTER
+                minWidth = dp(36)
+                minHeight = dp(46)
+                setPadding(dp(8), dp(4), dp(8), dp(4))
+            }
+            previewOptionViews.add(optView)
+            previewContainer.addView(optView)
+        }
+        updateMultiOptionSelection(selectedIdx, palette)
+        showPreviewAtAnchor(anchor)
+    }
+
+    private fun updateMultiOptionSelection(selectedIdx: Int, palette: KeyboardThemePalette) {
+        previewOptionViews.forEachIndexed { idx, tv ->
+            val selected = idx == selectedIdx
+            tv.setTextColor(if (selected) palette.primaryAccentText else palette.previewText)
+            tv.background = if (selected) {
+                GradientDrawable().apply {
+                    shape = GradientDrawable.RECTANGLE
+                    cornerRadius = dpFloat(8f)
+                    setColor(palette.primaryAccentBackground)
+                }
+            } else {
+                null
+            }
+        }
+    }
+
+    private fun resolvePopupOptionIndex(rawX: Float, optionCount: Int): Int {
+        if (optionCount <= 1 || previewContainer.width <= 0) return 0
+        val loc = IntArray(2)
+        previewContainer.getLocationOnScreen(loc)
+        val relX = (rawX - loc[0]).coerceIn(0f, (previewContainer.width - 1).toFloat())
+        val idx = ((relX / previewContainer.width) * optionCount).toInt()
+        return idx.coerceIn(0, optionCount - 1)
+    }
+
+    private fun showPreviewAtAnchor(anchor: View) {
+        previewContainer.measure(
+            MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED),
+            MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
+        )
+        val popupW = previewContainer.measuredWidth
+        val popupH = previewContainer.measuredHeight
+
+        val anchorLoc = IntArray(2)
+        anchor.getLocationInWindow(anchorLoc)
+        val rootWidth = width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
+
+        val x = (anchorLoc[0] + (anchor.width - popupW) / 2)
+            .coerceIn(dp(4), (rootWidth - popupW - dp(4)).coerceAtLeast(dp(4)))
+        val y = (anchorLoc[1] - popupH - dp(6)).coerceAtLeast(0)
+
+        previewPopupAnchorX = x
+        previewPopupAnchorY = y
+
+        runCatching {
+            if (previewPopup.isShowing) {
+                previewPopup.update(x, y, popupW, popupH)
+            } else {
+                previewPopup.showAtLocation(this, Gravity.NO_GRAVITY, x, y)
+            }
+        }
+    }
+
+    private fun dismissPreview() {
+        runCatching {
+            if (previewPopup.isShowing) {
+                previewPopup.dismiss()
+            }
+        }
     }
 
     private fun stopRepeatDelete() {
@@ -368,15 +758,15 @@ class HindiMateKeyboardView(
     }
 
     private fun updateDynamicKeyLabels(state: KeyboardState, palette: KeyboardThemePalette) {
-        for ((spec, view) in keyViews) {
-            when (spec) {
+        for (cap in keyViews) {
+            when (val spec = cap.spec) {
                 is KeySpec.Character -> {
                     if (state.layer == KeyboardLayer.ALPHA) {
-                        view.text = if (state.isShifted) spec.label.uppercase() else spec.label
+                        cap.mainLabel.text = if (state.isShifted) spec.label.uppercase() else spec.label
                     }
                 }
                 is KeySpec.Shift -> {
-                    view.text = when (state.shiftState) {
+                    cap.mainLabel.text = when (state.shiftState) {
                         ShiftState.OFF -> "⇧"
                         ShiftState.ONCE -> "⬆"
                         ShiftState.CAPS_LOCK -> "⇪"
@@ -386,16 +776,21 @@ class HindiMateKeyboardView(
                     } else {
                         palette.functionalKeyBackground
                     }
+                    val pressedFill = if (state.shiftState == ShiftState.CAPS_LOCK) {
+                        palette.primaryAccentPressedBackground
+                    } else {
+                        palette.functionalKeyPressedBackground
+                    }
                     val color = if (state.shiftState == ShiftState.CAPS_LOCK) {
                         palette.primaryAccentText
                     } else {
                         palette.functionalKeyText
                     }
-                    view.setTextColor(color)
-                    view.background = roundedRippleDrawable(fill, palette.keyRipple, 8f)
+                    cap.mainLabel.setTextColor(color)
+                    cap.background = tactileKeyDrawable(fill, pressedFill, palette.keyShadow)
                 }
                 is KeySpec.Space -> {
-                    view.text = if (state.isSensitiveField) {
+                    cap.mainLabel.text = if (state.isSensitiveField) {
                         "HindiMate • Private"
                     } else if (state.scriptMode == InputScriptMode.HINGLISH_TO_HINDI) {
                         "HindiMate • Hinglish"
@@ -404,7 +799,7 @@ class HindiMateKeyboardView(
                     }
                 }
                 is KeySpec.Enter -> {
-                    view.text = when (state.imeAction) {
+                    cap.mainLabel.text = when (state.imeAction) {
                         EditorInfo.IME_ACTION_SEND -> "Send"
                         EditorInfo.IME_ACTION_SEARCH -> "Search"
                         EditorInfo.IME_ACTION_GO -> "Go"
@@ -436,7 +831,7 @@ class HindiMateKeyboardView(
                 val isPrimary = index == 0
                 val chip = TextView(context).apply {
                     text = suggestion.converted
-                    textSize = 15f
+                    textSize = 15.5f
                     typeface = if (isPrimary) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
                     setTextColor(palette.suggestionText)
                     gravity = Gravity.CENTER
@@ -470,7 +865,6 @@ class HindiMateKeyboardView(
             return
         }
 
-        // Idle toolbar shortcuts: Emoji toggle + Switch IME
         val emojiToggle = TextView(context).apply {
             text = if (state.layer == KeyboardLayer.EMOJI) "ABC" else "☺ Emoji"
             textSize = 13f
@@ -490,9 +884,9 @@ class HindiMateKeyboardView(
 
         val hintLabel = TextView(context).apply {
             text = if (state.scriptMode == InputScriptMode.HINGLISH_TO_HINDI) {
-                "Type Hinglish for Hindi suggestions"
+                "Type Hinglish • Swipe Space for cursor"
             } else {
-                "English mode active"
+                "English mode • Swipe Space for cursor"
             }
             textSize = 12.5f
             setTextColor(palette.secondaryHintText)
@@ -507,6 +901,56 @@ class HindiMateKeyboardView(
         }
         if (currentState.soundEnabled) {
             audioManager?.playSoundEffect(AudioManager.FX_KEYPRESS_STANDARD)
+        }
+    }
+
+    private fun emitLongPressHaptic(view: View) {
+        if (currentState.hapticsEnabled) {
+            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+        }
+    }
+
+    private fun tactileKeyDrawable(
+        normalColor: Int,
+        pressedColor: Int,
+        shadowColor: Int
+    ): Drawable {
+        val radius = dpFloat(8f)
+        val shadow = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = radius
+            setColor(shadowColor)
+        }
+        val topNormal = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = radius
+            setColor(normalColor)
+        }
+        val normalLayer = LayerDrawable(arrayOf(shadow, topNormal)).apply {
+            setLayerInset(1, 0, 0, 0, dp(2))
+        }
+
+        val topPressed = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = radius
+            setColor(pressedColor)
+        }
+        val pressedLayer = LayerDrawable(arrayOf(shadow, topPressed)).apply {
+            setLayerInset(1, 0, dp(1.5f), 0, dp(0.5f))
+        }
+
+        return StateListDrawable().apply {
+            addState(intArrayOf(android.R.attr.state_pressed), pressedLayer)
+            addState(intArrayOf(), normalLayer)
+        }
+    }
+
+    private fun previewCardDrawable(palette: KeyboardThemePalette): Drawable {
+        return GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = dpFloat(12f)
+            setColor(palette.previewBackground)
+            setStroke(dp(1), palette.previewBorder)
         }
     }
 
@@ -538,6 +982,7 @@ class HindiMateKeyboardView(
 
     override fun onDetachedFromWindow() {
         stopRepeatDelete()
+        dismissPreview()
         super.onDetachedFromWindow()
     }
 }

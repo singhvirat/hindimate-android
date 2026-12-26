@@ -1,6 +1,7 @@
 package com.hindimate.ime
 
 import android.view.inputmethod.EditorInfo
+import com.hindimate.core.preferences.KeyboardHeightMode
 import com.hindimate.domain.model.InputScriptMode
 import com.hindimate.domain.model.TransliterationSuggestion
 import com.hindimate.ime.input.InputConnectionBridge
@@ -23,6 +24,8 @@ class KeyboardEngine(
         soundEnabled: Boolean,
         suggestionsEnabled: Boolean,
         autoCapitalizeEnabled: Boolean,
+        keyboardHeightMode: KeyboardHeightMode = KeyboardHeightMode.NORMAL,
+        showNumberRow: Boolean = false,
         isDarkTheme: Boolean,
         applyDefaultScript: Boolean = false
     ): KeyboardState {
@@ -32,6 +35,8 @@ class KeyboardEngine(
             soundEnabled = soundEnabled,
             suggestionsEnabled = suggestionsEnabled,
             autoCapitalizeEnabled = autoCapitalizeEnabled,
+            keyboardHeightMode = keyboardHeightMode,
+            showNumberRow = showNumberRow,
             isDarkTheme = isDarkTheme,
             suggestions = if (!suggestionsEnabled) emptyList() else state.suggestions
         )
@@ -156,6 +161,40 @@ class KeyboardEngine(
         } else {
             inputBridge.deleteBackward(1)
         }
+        return state
+    }
+
+    fun onDeleteWord(): KeyboardState {
+        if (state.composingWord.isNotEmpty()) {
+            inputBridge.setComposingText("", 1)
+            inputBridge.finishComposingText()
+            onCancelSuggestions()
+            state = state.copy(composingWord = "", suggestions = emptyList())
+            return state
+        }
+        val before = inputBridge.getTextBeforeCursor(40)
+        if (before.isEmpty()) return state
+
+        var idx = before.length
+        while (idx > 0 && before[idx - 1].isWhitespace()) idx--
+        while (idx > 0 && !before[idx - 1].isWhitespace()) idx--
+        val deleteChars = before.length - idx
+        if (deleteChars > 0) {
+            val slice = before.substring(idx)
+            val codePointCount = slice.codePointCount(0, slice.length).coerceAtLeast(1)
+            inputBridge.deleteBackward(codePointCount)
+        }
+        return state
+    }
+
+    fun onCursorMove(deltaSteps: Int): KeyboardState {
+        if (deltaSteps == 0) return state
+        if (state.composingWord.isNotEmpty()) {
+            inputBridge.finishComposingText()
+            onCancelSuggestions()
+            state = state.copy(composingWord = "", suggestions = emptyList())
+        }
+        inputBridge.moveCursor(deltaSteps)
         return state
     }
 
