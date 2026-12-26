@@ -3,8 +3,15 @@ package com.hindimate.app.navigation
 import android.app.Activity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -163,10 +170,20 @@ fun HindiMateAppShell(
             }
         }
     ) { innerPadding ->
+        val bottomBarPadding = innerPadding.calculateBottomPadding()
+        val navHostInsetsModifier = if (showBottomBar) {
+            Modifier
+                .padding(bottom = bottomBarPadding)
+                .consumeWindowInsets(PaddingValues(bottom = bottomBarPadding))
+                .imePadding()
+        } else {
+            Modifier.windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
+        }
+
         NavHost(
             navController = navController,
             startDestination = startDestination,
-            modifier = Modifier.padding(bottom = innerPadding.calculateBottomPadding())
+            modifier = navHostInsetsModifier
         ) {
             composable(HindiMateDestination.ONBOARDING.route) {
                 OnboardingScreen(
