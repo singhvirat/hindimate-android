@@ -1,8 +1,12 @@
 package com.hindimate.feature.notifications
 
+import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -51,6 +55,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hindimate.core.designsystem.component.AppTopBar
 import com.hindimate.core.designsystem.component.EmptyState
 import com.hindimate.core.designsystem.component.PrimaryButton
+import com.hindimate.core.designsystem.component.SecondaryButton
 import com.hindimate.core.designsystem.component.SettingsItem
 import com.hindimate.core.designsystem.theme.HindiMateTheme
 import com.hindimate.core.preferences.AppFoundationPreferences
@@ -64,6 +69,7 @@ fun NotificationTranslationScreen(
     preferences: AppFoundationPreferences,
     onEnabledChange: (Boolean) -> Unit,
     onAppAllowedChange: (String, Boolean) -> Unit,
+    onShowAlertChange: (Boolean) -> Unit,
     onNavigateBack: () -> Unit,
     viewModel: NotificationTranslationViewModel = hiltViewModel()
 ) {
@@ -76,11 +82,24 @@ fun NotificationTranslationScreen(
     var hasNotificationAccess by remember {
         mutableStateOf(NotificationPermissionHelper.isNotificationAccessGranted(context))
     }
+    var hasPostPermission by remember {
+        mutableStateOf(NotificationPermissionHelper.isPostNotificationGranted(context))
+    }
+
+    val postPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        hasPostPermission = granted
+        if (granted) {
+            onShowAlertChange(true)
+        }
+    }
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 hasNotificationAccess = NotificationPermissionHelper.isNotificationAccessGranted(context)
+                hasPostPermission = NotificationPermissionHelper.isPostNotificationGranted(context)
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -90,16 +109,31 @@ fun NotificationTranslationScreen(
     NotificationTranslationScreenContent(
         preferences = preferences,
         hasNotificationAccess = hasNotificationAccess,
+        hasPostPermission = hasPostPermission,
         translations = translations,
         snackbarHostState = snackbarHostState,
         onOpenNotificationSettings = {
             context.startActivity(NotificationPermissionHelper.createNotificationSettingsIntent())
         },
+        onRequestPostPermission = {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                postPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        },
         onEnabledChange = { enabled ->
             if (!enabled) {
                 viewModel.onClearTransientTranslations()
+            } else if (!hasPostPermission && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                postPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
             onEnabledChange(enabled)
+        },
+        onShowAlertChange = { wantShow ->
+            if (wantShow && !hasPostPermission && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                postPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            } else {
+                onShowAlertChange(wantShow)
+            }
         },
         onAppAllowedChange = onAppAllowedChange,
         onClearTransient = viewModel::onClearTransientTranslations,
@@ -116,10 +150,13 @@ fun NotificationTranslationScreen(
 internal fun NotificationTranslationScreenContent(
     preferences: AppFoundationPreferences,
     hasNotificationAccess: Boolean,
+    hasPostPermission: Boolean,
     translations: List<TransientNotificationTranslation>,
     snackbarHostState: SnackbarHostState,
     onOpenNotificationSettings: () -> Unit,
+    onRequestPostPermission: () -> Unit,
     onEnabledChange: (Boolean) -> Unit,
+    onShowAlertChange: (Boolean) -> Unit,
     onAppAllowedChange: (String, Boolean) -> Unit,
     onClearTransient: () -> Unit,
     onCopyTranslation: (String) -> Unit,
@@ -189,7 +226,7 @@ internal fun NotificationTranslationScreenContent(
                     }
                     Spacer(modifier = Modifier.height(spacing.xs))
                     Text(
-                        text = "Optional feature: When enabled, HindiMate reads notification text only from the apps you select below and translates it on-device in memory. Nothing is saved to disk, and hidden or grouped lock-screen messages are skipped.",
+                        text = "When enabled, HindiMate reads notification text only from the apps you select below, translates it on-device in memory, and posts a silent Hindi translation notification right below it (Android does not allow editing WhatsApp's notification directly).",
                         style = MaterialTheme.typography.bodyMedium,
                         color = if (hasNotificationAccess) {
                             MaterialTheme.colorScheme.onTertiaryContainer
@@ -208,6 +245,14 @@ internal fun NotificationTranslationScreenContent(
                         leadingIcon = Icons.Filled.Notifications,
                         modifier = Modifier.fillMaxWidth()
                     )
+                    if (!hasPostPermission) {
+                        Spacer(modifier = Modifier.height(spacing.xs))
+                        SecondaryButton(
+                            text = "Allow Notification Shade Popups",
+                            onClick = onRequestPostPermission,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
                 }
             }
 
@@ -219,25 +264,37 @@ internal fun NotificationTranslationScreenContent(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
             ) {
-                SettingsItem(
-                    title = "Enable Notification Translation",
-                    subtitle = when {
-                        !hasNotificationAccess -> "Requires Notification Access permission above"
-                        preferences.notificationAllowedPackages.isEmpty() ->
-                            "Select at least one app below to start"
-                        preferences.notificationTranslationEnabled ->
-                            "Active • Translating selected app previews in memory"
-                        else -> "Paused • Notifications are not read"
-                    },
-                    checked = preferences.notificationTranslationEnabled && hasNotificationAccess,
-                    onCheckedChange = { wantEnable ->
-                        if (!hasNotificationAccess) {
-                            onOpenNotificationSettings()
-                        } else {
-                            onEnabledChange(wantEnable)
+                Column {
+                    SettingsItem(
+                        title = "Enable Notification Translation",
+                        subtitle = when {
+                            !hasNotificationAccess -> "Requires Notification Access permission above"
+                            preferences.notificationAllowedPackages.isEmpty() ->
+                                "Select at least one app below to start"
+                            preferences.notificationTranslationEnabled ->
+                                "Active • Translating selected app previews in memory"
+                            else -> "Paused • Notifications are not read"
+                        },
+                        checked = preferences.notificationTranslationEnabled && hasNotificationAccess,
+                        onCheckedChange = { wantEnable ->
+                            if (!hasNotificationAccess) {
+                                onOpenNotificationSettings()
+                            } else {
+                                onEnabledChange(wantEnable)
+                            }
                         }
-                    }
-                )
+                    )
+                    SettingsItem(
+                        title = "Show on Notification Shade",
+                        subtitle = if (hasPostPermission) {
+                            "Posts a silent Hindi notification with Copy action"
+                        } else {
+                            "Allow notification permission above to show in shade"
+                        },
+                        checked = preferences.notificationShowAlert && hasPostPermission,
+                        onCheckedChange = onShowAlertChange
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(spacing.lg))

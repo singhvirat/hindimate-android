@@ -94,6 +94,7 @@ class MainViewModelTest {
         viewModel.setHistoryEnabled(false)
         viewModel.setNotificationTranslationEnabled(true)
         viewModel.setNotificationAppAllowed("com.whatsapp", true)
+        viewModel.setNotificationShowAlert(false)
         testDispatcher.scheduler.advanceUntilIdle()
 
         coVerify { repository.setDefaultScriptMode(InputScriptMode.ENGLISH) }
@@ -104,6 +105,7 @@ class MainViewModelTest {
         coVerify { repository.setHistoryEnabled(false) }
         coVerify { repository.setNotificationTranslationEnabled(true) }
         coVerify { repository.setNotificationAllowedPackages(setOf("com.whatsapp")) }
+        coVerify { repository.setNotificationShowAlert(false) }
     }
 
     @Test

@@ -60,7 +60,8 @@ class MainActivity : ComponentActivity() {
                         onAutoCapitalizeEnabledChange = mainViewModel::setAutoCapitalizeEnabled,
                         onHistoryEnabledChange = mainViewModel::setHistoryEnabled,
                         onNotificationTranslationEnabledChange = mainViewModel::setNotificationTranslationEnabled,
-                        onNotificationAppAllowedChange = mainViewModel::setNotificationAppAllowed
+                        onNotificationAppAllowedChange = mainViewModel::setNotificationAppAllowed,
+                        onNotificationShowAlertChange = mainViewModel::setNotificationShowAlert
                     )
                 }
             }

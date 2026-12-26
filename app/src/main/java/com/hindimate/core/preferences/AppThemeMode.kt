@@ -18,5 +18,6 @@ data class AppFoundationPreferences(
     val autoCapitalizeEnabled: Boolean = true,
     val historyEnabled: Boolean = true,
     val notificationTranslationEnabled: Boolean = false,
-    val notificationAllowedPackages: Set<String> = emptySet()
+    val notificationAllowedPackages: Set<String> = emptySet(),
+    val notificationShowAlert: Boolean = true
 )

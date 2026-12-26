@@ -33,6 +33,9 @@ class HindiMateNotificationListenerService : NotificationListenerService() {
     lateinit var transientStore: TransientNotificationStore
 
     @Inject
+    lateinit var notifier: TranslatedNotificationNotifier
+
+    @Inject
     lateinit var dispatchers: AppDispatchers
 
     private var serviceScope: CoroutineScope? = null
@@ -49,6 +52,7 @@ class HindiMateNotificationListenerService : NotificationListenerService() {
                 latestPrefs = prefs
                 if (!prefs.notificationTranslationEnabled) {
                     transientStore.clear()
+                    notifier.cancelAll()
                 }
             }
         }
@@ -76,20 +80,30 @@ class HindiMateNotificationListenerService : NotificationListenerService() {
                 result.data.sourceLanguage != TranslationLanguage.HINDI.code &&
                 result.data.translatedText.isNotBlank()
             ) {
+                val appName = SupportedNotificationApps.displayNameFor(pkg)
                 transientStore.add(
                     packageName = pkg,
-                    appName = SupportedNotificationApps.displayNameFor(pkg),
+                    appName = appName,
                     senderTitle = extracted.senderTitle,
                     originalSnippet = extracted.messageText,
                     translatedText = result.data.translatedText,
                     detectedSourceLanguage = result.data.detectedSourceLanguage
                 )
+                if (prefs.notificationShowAlert) {
+                    notifier.showTranslatedNotification(
+                        appName = appName,
+                        senderTitle = extracted.senderTitle,
+                        originalSnippet = extracted.messageText,
+                        translatedText = result.data.translatedText
+                    )
+                }
             }
         }
     }
 
     override fun onDestroy() {
         transientStore.clear()
+        notifier.cancelAll()
         serviceScope?.cancel()
         serviceScope = null
         super.onDestroy()

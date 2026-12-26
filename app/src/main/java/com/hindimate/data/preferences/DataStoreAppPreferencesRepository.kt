@@ -41,6 +41,7 @@ class DataStoreAppPreferencesRepository @Inject constructor(
         val HISTORY_ENABLED = booleanPreferencesKey("history_enabled")
         val NOTIFICATION_TRANSLATION_ENABLED = booleanPreferencesKey("notification_translation_enabled")
         val NOTIFICATION_ALLOWED_PACKAGES = stringSetPreferencesKey("notification_allowed_packages")
+        val NOTIFICATION_SHOW_ALERT = booleanPreferencesKey("notification_show_alert")
     }
 
     override val foundationPreferences: Flow<AppFoundationPreferences> =
@@ -70,7 +71,8 @@ class DataStoreAppPreferencesRepository @Inject constructor(
                     autoCapitalizeEnabled = prefs[Keys.AUTO_CAPITALIZE_ENABLED] ?: true,
                     historyEnabled = prefs[Keys.HISTORY_ENABLED] ?: true,
                     notificationTranslationEnabled = prefs[Keys.NOTIFICATION_TRANSLATION_ENABLED] ?: false,
-                    notificationAllowedPackages = prefs[Keys.NOTIFICATION_ALLOWED_PACKAGES] ?: emptySet()
+                    notificationAllowedPackages = prefs[Keys.NOTIFICATION_ALLOWED_PACKAGES] ?: emptySet(),
+                    notificationShowAlert = prefs[Keys.NOTIFICATION_SHOW_ALERT] ?: true
                 )
             }
 
@@ -112,5 +114,9 @@ class DataStoreAppPreferencesRepository @Inject constructor(
 
     override suspend fun setNotificationAllowedPackages(packages: Set<String>) {
         context.appPreferencesDataStore.edit { it[Keys.NOTIFICATION_ALLOWED_PACKAGES] = packages }
+    }
+
+    override suspend fun setNotificationShowAlert(showAlert: Boolean) {
+        context.appPreferencesDataStore.edit { it[Keys.NOTIFICATION_SHOW_ALERT] = showAlert }
     }
 }

@@ -29,6 +29,7 @@ class NotificationTranslationScreenUiTest {
                         notificationAllowedPackages = setOf("com.whatsapp")
                     ),
                     hasNotificationAccess = true,
+                    hasPostPermission = true,
                     translations = listOf(
                         TransientNotificationTranslation(
                             id = 1L,
@@ -43,7 +44,9 @@ class NotificationTranslationScreenUiTest {
                     ),
                     snackbarHostState = SnackbarHostState(),
                     onOpenNotificationSettings = {},
+                    onRequestPostPermission = {},
                     onEnabledChange = {},
+                    onShowAlertChange = {},
                     onAppAllowedChange = { _, _ -> },
                     onClearTransient = { cleared = true },
                     onCopyTranslation = {},

@@ -111,6 +111,12 @@ class MainViewModel @Inject constructor(
         }
     }
 
+    fun setNotificationShowAlert(showAlert: Boolean) {
+        viewModelScope.launch {
+            preferencesRepository.setNotificationShowAlert(showAlert)
+        }
+    }
+
     fun onIncomingShare(payload: SharedTextPayload) {
         _pendingShareEvent.value = SharedTextEvent(
             id = shareEventCounter.incrementAndGet(),

@@ -46,7 +46,8 @@ fun HindiMateAppShell(
     onAutoCapitalizeEnabledChange: (Boolean) -> Unit = {},
     onHistoryEnabledChange: (Boolean) -> Unit = {},
     onNotificationTranslationEnabledChange: (Boolean) -> Unit = {},
-    onNotificationAppAllowedChange: (String, Boolean) -> Unit = { _, _ -> }
+    onNotificationAppAllowedChange: (String, Boolean) -> Unit = { _, _ -> },
+    onNotificationShowAlertChange: (Boolean) -> Unit = {}
 ) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -235,6 +236,7 @@ fun HindiMateAppShell(
                     preferences = preferences,
                     onEnabledChange = onNotificationTranslationEnabledChange,
                     onAppAllowedChange = onNotificationAppAllowedChange,
+                    onShowAlertChange = onNotificationShowAlertChange,
                     onNavigateBack = { navController.popBackStack() }
                 )
             }
