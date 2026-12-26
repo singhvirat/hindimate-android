@@ -1,16 +1,25 @@
 package com.hindimate.app.navigation
 
+import android.app.Activity
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
@@ -18,6 +27,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.hindimate.app.share.SharedTextEvent
+import com.hindimate.core.designsystem.theme.HindiMateTheme
 import com.hindimate.core.preferences.AppFoundationPreferences
 import com.hindimate.core.preferences.AppThemeMode
 import com.hindimate.core.preferences.KeyboardHeightMode
@@ -31,6 +41,16 @@ import com.hindimate.feature.privacy.PrivacyScreen
 import com.hindimate.feature.settings.SettingsScreen
 import com.hindimate.feature.translation.TranslationScreen
 import com.hindimate.feature.transliteration.TransliterationScreen
+
+private val NAVY_HEADER_ROUTES = setOf(
+    HindiMateDestination.ONBOARDING.route,
+    HindiMateDestination.TRANSLITERATION.route,
+    HindiMateDestination.TRANSLATION.route,
+    HindiMateDestination.KEYBOARD_SETUP.route,
+    HindiMateDestination.HISTORY.route,
+    HindiMateDestination.PRIVACY.route,
+    HindiMateDestination.NOTIFICATION_TRANSLATION.route
+)
 
 @Composable
 fun HindiMateAppShell(
@@ -55,6 +75,23 @@ fun HindiMateAppShell(
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
+    val isSystemDark = isSystemInDarkTheme()
+    val isDarkTheme = when (preferences.themeMode) {
+        AppThemeMode.SYSTEM -> isSystemDark
+        AppThemeMode.LIGHT -> false
+        AppThemeMode.DARK -> true
+    }
+
+    val view = LocalView.current
+    if (!view.isInEditMode) {
+        val hasNavyHeader = currentRoute in NAVY_HEADER_ROUTES
+        val useLightStatusBars = !hasNavyHeader && !isDarkTheme
+        SideEffect {
+            val activity = view.context as? Activity ?: return@SideEffect
+            WindowCompat.getInsetsController(activity.window, view).isAppearanceLightStatusBars =
+                useLightStatusBars
+        }
+    }
 
     val showBottomBar = topLevelTabs.any { it.destination.route == currentRoute }
     val startDestination = when {
@@ -73,34 +110,50 @@ fun HindiMateAppShell(
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
             if (showBottomBar) {
-                NavigationBar(
-                    containerColor = MaterialTheme.colorScheme.surface
-                ) {
-                    topLevelTabs.forEach { tab ->
-                        val selected = backStackEntry?.destination?.hierarchy?.any {
-                            it.route == tab.destination.route
-                        } == true
-                        NavigationBarItem(
-                            selected = selected,
-                            onClick = {
-                                navController.navigate(tab.destination.route) {
-                                    popUpTo(navController.graph.findStartDestination().id) {
-                                        saveState = true
+                Column {
+                    HorizontalDivider(color = HindiMateTheme.brand.hairline)
+                    NavigationBar(
+                        containerColor = MaterialTheme.colorScheme.surface
+                    ) {
+                        topLevelTabs.forEach { tab ->
+                            val selected = backStackEntry?.destination?.hierarchy?.any {
+                                it.route == tab.destination.route
+                            } == true
+                            NavigationBarItem(
+                                selected = selected,
+                                onClick = {
+                                    navController.navigate(tab.destination.route) {
+                                        popUpTo(navController.graph.findStartDestination().id) {
+                                            saveState = true
+                                        }
+                                        launchSingleTop = true
+                                        restoreState = true
                                     }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
-                            icon = {
-                                Icon(
-                                    imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                    contentDescription = tab.label
+                                },
+                                icon = {
+                                    Icon(
+                                        imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                        contentDescription = tab.label
+                                    )
+                                },
+                                label = {
+                                    Text(
+                                        text = tab.label,
+                                        style = MaterialTheme.typography.labelMedium
+                                    )
+                                },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = MaterialTheme.colorScheme.primary,
+                                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                                    indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
-                            },
-                            label = { Text(tab.label) }
-                        )
+                            )
+                        }
                     }
                 }
             }
@@ -109,7 +162,7 @@ fun HindiMateAppShell(
         NavHost(
             navController = navController,
             startDestination = startDestination,
-            modifier = Modifier.padding(innerPadding)
+            modifier = Modifier.padding(bottom = innerPadding.calculateBottomPadding())
         ) {
             composable(HindiMateDestination.ONBOARDING.route) {
                 OnboardingScreen(

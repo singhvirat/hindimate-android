@@ -25,7 +25,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -35,9 +34,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hindimate.core.designsystem.component.AppTextField
-import com.hindimate.core.designsystem.component.AppTopBar
+import com.hindimate.core.designsystem.component.EditorialSectionHeader
 import com.hindimate.core.designsystem.component.EmptyState
 import com.hindimate.core.designsystem.component.LoadingIndicator
+import com.hindimate.core.designsystem.component.NavyHeroHeader
 import com.hindimate.core.designsystem.component.PrimaryButton
 import com.hindimate.core.designsystem.component.SecondaryButton
 import com.hindimate.core.designsystem.component.SuggestionChip
@@ -96,7 +96,30 @@ internal fun TransliterationScreenContent(
     val spacing = HindiMateTheme.spacing
 
     Scaffold(
-        topBar = { AppTopBar(title = "Hinglish → Hindi") },
+        topBar = {
+            NavyHeroHeader(
+                title = "Hinglish → Hindi",
+                subtitle = "Offline Devanagari transliteration"
+            ) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+                    verticalArrangement = Arrangement.spacedBy(spacing.xs)
+                ) {
+                    SuggestionChip(
+                        text = "Hindi (Devanagari)",
+                        selected = uiState.scriptMode == InputScriptMode.HINGLISH_TO_HINDI,
+                        onNavySurface = true,
+                        onClick = { onScriptModeChanged(InputScriptMode.HINGLISH_TO_HINDI) }
+                    )
+                    SuggestionChip(
+                        text = "English",
+                        selected = uiState.scriptMode == InputScriptMode.ENGLISH,
+                        onNavySurface = true,
+                        onClick = { onScriptModeChanged(InputScriptMode.ENGLISH) }
+                    )
+                }
+            }
+        },
         snackbarHost = { SnackbarHost(snackbarHostState) },
         contentWindowInsets = WindowInsets(0),
         containerColor = MaterialTheme.colorScheme.background
@@ -108,24 +131,6 @@ internal fun TransliterationScreenContent(
                 .verticalScroll(rememberScrollState())
                 .padding(spacing.md)
         ) {
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(spacing.xs),
-                verticalArrangement = Arrangement.spacedBy(spacing.xs)
-            ) {
-                SuggestionChip(
-                    text = "Hindi (Devanagari)",
-                    selected = uiState.scriptMode == InputScriptMode.HINGLISH_TO_HINDI,
-                    onClick = { onScriptModeChanged(InputScriptMode.HINGLISH_TO_HINDI) }
-                )
-                SuggestionChip(
-                    text = "English",
-                    selected = uiState.scriptMode == InputScriptMode.ENGLISH,
-                    onClick = { onScriptModeChanged(InputScriptMode.ENGLISH) }
-                )
-            }
-
-            Spacer(modifier = Modifier.height(spacing.md))
-
             AppTextField(
                 value = uiState.inputText,
                 onValueChange = onInputChanged,
@@ -160,12 +165,8 @@ internal fun TransliterationScreenContent(
             }
 
             if (uiState.suggestions.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(spacing.md))
-                Text(
-                    text = "Suggestions",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
+                Spacer(modifier = Modifier.height(spacing.lg))
+                EditorialSectionHeader(title = "Suggestions")
                 Spacer(modifier = Modifier.height(spacing.xs))
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(spacing.xs),
@@ -206,6 +207,8 @@ internal fun TransliterationScreenContent(
                         title = "Type Hinglish naturally",
                         description = "Try a sample below to test offline Devanagari conversion and mixed English preservation."
                     )
+                    Spacer(modifier = Modifier.height(spacing.xs))
+                    EditorialSectionHeader(title = "Try Samples")
                     Spacer(modifier = Modifier.height(spacing.xs))
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(spacing.xs),

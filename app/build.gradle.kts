@@ -15,6 +15,10 @@ val releaseProperties = Properties().apply {
     }
 }
 
+val wantsSplitApks = project.findProperty("splitApks")?.toString()?.toBoolean() == true ||
+    (gradle.startParameter.taskNames.any { it.contains("assembleStaging", ignoreCase = true) } &&
+        gradle.startParameter.taskNames.none { it.contains("bundle", ignoreCase = true) })
+
 android {
     namespace = "com.hindimate"
     compileSdk = 36
@@ -23,8 +27,8 @@ android {
         applicationId = "com.hindimate"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -65,6 +69,24 @@ android {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
         }
+        create("staging") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".staging"
+            versionNameSuffix = "-staging"
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
+        }
+    }
+
+    if (wantsSplitApks) {
+        splits {
+            abi {
+                isEnable = true
+                reset()
+                include("arm64-v8a", "armeabi-v7a")
+                isUniversalApk = false
+            }
+        }
     }
 
     compileOptions {
@@ -86,6 +108,11 @@ android {
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
+        }
+        if (wantsSplitApks) {
+            jniLibs {
+                useLegacyPackaging = true
+            }
         }
     }
 }

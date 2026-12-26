@@ -1,11 +1,13 @@
 package com.hindimate.notifications
 
-import android.Manifest
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.Manifest
 import android.os.Build
 import android.provider.Settings
+import android.service.notification.NotificationListenerService
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 
@@ -26,6 +28,15 @@ object NotificationPermissionHelper {
             ) == PackageManager.PERMISSION_GRANTED
         } else {
             true
+        }
+    }
+
+    fun requestListenerRebind(context: Context) {
+        if (!isNotificationAccessGranted(context)) return
+        runCatching {
+            NotificationListenerService.requestRebind(
+                ComponentName(context, HindiMateNotificationListenerService::class.java)
+            )
         }
     }
 

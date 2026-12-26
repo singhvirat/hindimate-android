@@ -33,12 +33,17 @@ class TranslatedNotificationNotifier @Inject constructor(
         appName: String,
         senderTitle: String?,
         originalSnippet: String,
-        translatedText: String
+        translatedText: String,
+        notificationKey: String? = null
     ) {
         if (!hasPostPermission()) return
         ensureChannelExists()
 
-        val id = notificationIdCounter.incrementAndGet()
+        val id = if (!notificationKey.isNullOrBlank()) {
+            2000 + (notificationKey.hashCode() and 0x7FFF)
+        } else {
+            notificationIdCounter.incrementAndGet()
+        }
         val title = buildString {
             append(appName)
             if (!senderTitle.isNullOrBlank()) {
@@ -79,6 +84,7 @@ class TranslatedNotificationNotifier @Inject constructor(
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setSilent(true)
+            .setOnlyAlertOnce(true)
             .setAutoCancel(true)
             .setContentIntent(openPendingIntent)
             .addAction(0, "Copy Hindi", copyPendingIntent)

@@ -1,6 +1,7 @@
 package com.hindimate.notifications
 
 import android.app.Notification
+import android.app.Person
 import android.os.Build
 import android.os.Bundle
 import android.service.notification.StatusBarNotification
@@ -15,8 +16,9 @@ sealed interface NotificationExtractionResult {
 }
 
 /**
- * Extracts readable message text from Android notification payloads while
- * respecting ongoing, group-summary, and secret-visibility restrictions.
+ * Extracts readable message text from Android notification payloads (MessagingStyle,
+ * BigText, InboxStyle text lines, or standard text) while respecting ongoing,
+ * group-summary, and secret-visibility restrictions.
  */
 object NotificationPayloadExtractor {
 
@@ -26,7 +28,9 @@ object NotificationPayloadExtractor {
         "new messages",
         "contents hidden",
         "sensitive notification content hidden",
-        "message"
+        "message",
+        "checking for new messages",
+        "checking for messages"
     )
     private val GROUP_COUNT_REGEX = Regex("^\\d+\\s+new\\s+messages?$", RegexOption.IGNORE_CASE)
 
@@ -42,16 +46,19 @@ object NotificationPayloadExtractor {
         val title = extras?.getCharSequence(Notification.EXTRA_TITLE)?.toString()
         val text = extras?.getCharSequence(Notification.EXTRA_TEXT)?.toString()
         val bigText = extras?.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString()
-        val messagesText = extractLatestMessagingStyleText(extras)
+        val textLinesLast = extras?.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)
+            ?.lastOrNull()?.toString()
+        val messaging = extractLatestMessagingStyle(extras)
 
         return extractFromFields(
             isOngoing = isOngoing,
             isGroupSummary = isGroupSummary,
             isSecretVisibility = isSecretVisibility,
-            title = title,
+            title = messaging?.sender ?: title,
             text = text,
             bigText = bigText,
-            latestMessagingStyleText = messagesText
+            latestMessagingStyleText = messaging?.text,
+            latestTextLine = textLinesLast
         )
     }
 
@@ -62,7 +69,8 @@ object NotificationPayloadExtractor {
         title: String?,
         text: String?,
         bigText: String?,
-        latestMessagingStyleText: String?
+        latestMessagingStyleText: String?,
+        latestTextLine: String? = null
     ): NotificationExtractionResult {
         if (isOngoing) {
             return NotificationExtractionResult.Skipped("Ongoing system notification ignored")
@@ -76,12 +84,13 @@ object NotificationPayloadExtractor {
 
         val candidate = listOfNotNull(
             latestMessagingStyleText?.trim()?.takeIf { it.isNotEmpty() },
-            bigText?.trim()?.takeIf { it.isNotEmpty() },
+            latestTextLine?.trim()?.takeIf { it.isNotEmpty() && !isHiddenOrCount(it) },
+            bigText?.trim()?.takeIf { it.isNotEmpty() && !isHiddenOrCount(it) },
             text?.trim()?.takeIf { it.isNotEmpty() }
         ).firstOrNull()
             ?: return NotificationExtractionResult.Skipped("Message text unavailable in notification payload")
 
-        if (candidate.lowercase() in HIDDEN_PLACEHOLDERS || GROUP_COUNT_REGEX.matches(candidate)) {
+        if (isHiddenOrCount(candidate)) {
             return NotificationExtractionResult.Skipped("Message content hidden or summarized")
         }
 
@@ -91,7 +100,17 @@ object NotificationPayloadExtractor {
         )
     }
 
-    private fun extractLatestMessagingStyleText(extras: Bundle?): String? {
+    private fun isHiddenOrCount(value: String): Boolean {
+        val lower = value.trim().lowercase()
+        return lower in HIDDEN_PLACEHOLDERS || GROUP_COUNT_REGEX.matches(lower)
+    }
+
+    private data class MessagingPayload(
+        val sender: String?,
+        val text: String
+    )
+
+    private fun extractLatestMessagingStyle(extras: Bundle?): MessagingPayload? {
         if (extras == null) return null
         val parcelables = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             extras.getParcelableArray(Notification.EXTRA_MESSAGES, Bundle::class.java)
@@ -100,7 +119,25 @@ object NotificationPayloadExtractor {
             extras.getParcelableArray(Notification.EXTRA_MESSAGES)?.filterIsInstance<Bundle>()?.toTypedArray()
         } ?: return null
 
-        val lastBundle = parcelables.lastOrNull() ?: return null
-        return lastBundle.getCharSequence("text")?.toString()
+        for (bundle in parcelables.reversed()) {
+            val msgText = bundle.getCharSequence("text")?.toString()?.trim()
+            if (!msgText.isNullOrEmpty() && !isHiddenOrCount(msgText)) {
+                val sender = extractSenderFromBundle(bundle)
+                return MessagingPayload(sender = sender, text = msgText)
+            }
+        }
+        return null
+    }
+
+    private fun extractSenderFromBundle(bundle: Bundle): String? {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val person = bundle.getParcelable("sender_person", Person::class.java)
+            person?.name?.toString()?.trim()?.takeIf { it.isNotEmpty() }?.let { return it }
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            @Suppress("DEPRECATION")
+            val person = bundle.getParcelable<Person>("sender_person")
+            person?.name?.toString()?.trim()?.takeIf { it.isNotEmpty() }?.let { return it }
+        }
+        return bundle.getCharSequence("sender")?.toString()?.trim()?.takeIf { it.isNotEmpty() }
     }
 }

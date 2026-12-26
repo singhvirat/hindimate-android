@@ -16,28 +16,35 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.NotificationsOff
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -52,8 +59,10 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.hindimate.core.designsystem.component.AppTopBar
+import com.hindimate.core.designsystem.component.CobaltSquareBadge
+import com.hindimate.core.designsystem.component.EditorialSectionHeader
 import com.hindimate.core.designsystem.component.EmptyState
+import com.hindimate.core.designsystem.component.NavyHeroHeader
 import com.hindimate.core.designsystem.component.PrimaryButton
 import com.hindimate.core.designsystem.component.SecondaryButton
 import com.hindimate.core.designsystem.component.SettingsItem
@@ -76,6 +85,10 @@ fun NotificationTranslationScreen(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val translations by viewModel.translations.collectAsStateWithLifecycle()
+    val lastDiagnostic by viewModel.lastDiagnostic.collectAsStateWithLifecycle()
+    val offlineModelsReady by viewModel.offlineModelsReady.collectAsStateWithLifecycle()
+    val isDownloadingModels by viewModel.isDownloadingModels.collectAsStateWithLifecycle()
+    val downloadError by viewModel.downloadError.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
@@ -95,11 +108,21 @@ fun NotificationTranslationScreen(
         }
     }
 
+    LaunchedEffect(hasNotificationAccess) {
+        if (hasNotificationAccess) {
+            NotificationPermissionHelper.requestListenerRebind(context)
+        }
+    }
+
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 hasNotificationAccess = NotificationPermissionHelper.isNotificationAccessGranted(context)
                 hasPostPermission = NotificationPermissionHelper.isPostNotificationGranted(context)
+                if (hasNotificationAccess) {
+                    NotificationPermissionHelper.requestListenerRebind(context)
+                }
+                viewModel.refreshOfflineModelStatus()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -111,6 +134,9 @@ fun NotificationTranslationScreen(
         hasNotificationAccess = hasNotificationAccess,
         hasPostPermission = hasPostPermission,
         translations = translations,
+        offlineModelsReady = offlineModelsReady,
+        isDownloadingModels = isDownloadingModels,
+        diagnosticMessage = downloadError ?: lastDiagnostic,
         snackbarHostState = snackbarHostState,
         onOpenNotificationSettings = {
             context.startActivity(NotificationPermissionHelper.createNotificationSettingsIntent())
@@ -120,6 +146,7 @@ fun NotificationTranslationScreen(
                 postPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
         },
+        onDownloadOfflineModels = viewModel::onDownloadOfflineModels,
         onEnabledChange = { enabled ->
             if (!enabled) {
                 viewModel.onClearTransientTranslations()
@@ -160,14 +187,20 @@ internal fun NotificationTranslationScreenContent(
     onAppAllowedChange: (String, Boolean) -> Unit,
     onClearTransient: () -> Unit,
     onCopyTranslation: (String) -> Unit,
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
+    offlineModelsReady: Boolean? = true,
+    isDownloadingModels: Boolean = false,
+    diagnosticMessage: String? = null,
+    onDownloadOfflineModels: () -> Unit = {}
 ) {
     val spacing = HindiMateTheme.spacing
+    val brand = HindiMateTheme.brand
 
     Scaffold(
         topBar = {
-            AppTopBar(
+            NavyHeroHeader(
                 title = "Notification Translation",
+                subtitle = "Opt-in memory-only incoming message preview",
                 onNavigateBack = onNavigateBack
             )
         },
@@ -179,6 +212,7 @@ internal fun NotificationTranslationScreenContent(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .navigationBarsPadding()
                 .verticalScroll(rememberScrollState())
                 .padding(spacing.md)
         ) {
@@ -186,30 +220,30 @@ internal fun NotificationTranslationScreenContent(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = MaterialTheme.shapes.medium,
-                colors = CardDefaults.cardColors(
-                    containerColor = if (hasNotificationAccess) {
-                        MaterialTheme.colorScheme.tertiaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.primaryContainer
-                    }
-                )
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(1.dp, brand.hairline)
             ) {
                 Column(modifier = Modifier.padding(spacing.md)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = if (hasNotificationAccess) {
+                        CobaltSquareBadge(
+                            icon = if (hasNotificationAccess) {
                                 Icons.Filled.CheckCircle
                             } else {
                                 Icons.Filled.NotificationsOff
                             },
-                            contentDescription = null,
-                            tint = if (hasNotificationAccess) {
-                                MaterialTheme.colorScheme.onTertiaryContainer
+                            size = 40.dp,
+                            containerColor = if (hasNotificationAccess) {
+                                MaterialTheme.colorScheme.tertiary
                             } else {
-                                MaterialTheme.colorScheme.onPrimaryContainer
+                                MaterialTheme.colorScheme.primary
+                            },
+                            contentColor = if (hasNotificationAccess) {
+                                MaterialTheme.colorScheme.onTertiary
+                            } else {
+                                MaterialTheme.colorScheme.onPrimary
                             }
                         )
-                        Spacer(modifier = Modifier.width(spacing.xs))
+                        Spacer(modifier = Modifier.width(spacing.sm))
                         Text(
                             text = if (hasNotificationAccess) {
                                 "Notification Access Granted"
@@ -217,24 +251,16 @@ internal fun NotificationTranslationScreenContent(
                                 "Notification Access Disabled"
                             },
                             style = MaterialTheme.typography.titleMedium,
-                            color = if (hasNotificationAccess) {
-                                MaterialTheme.colorScheme.onTertiaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.onPrimaryContainer
-                            }
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
-                    Spacer(modifier = Modifier.height(spacing.xs))
+                    Spacer(modifier = Modifier.height(spacing.sm))
                     Text(
                         text = "When enabled, HindiMate reads notification text only from the apps you select below, translates it on-device in memory, and posts a silent Hindi translation notification right below it (Android does not allow editing WhatsApp's notification directly).",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = if (hasNotificationAccess) {
-                            MaterialTheme.colorScheme.onTertiaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.onPrimaryContainer
-                        }
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Spacer(modifier = Modifier.height(spacing.sm))
+                    Spacer(modifier = Modifier.height(spacing.md))
                     PrimaryButton(
                         text = if (hasNotificationAccess) {
                             "Manage Notification Access"
@@ -256,13 +282,79 @@ internal fun NotificationTranslationScreenContent(
                 }
             }
 
+            if (offlineModelsReady == false) {
+                Spacer(modifier = Modifier.height(spacing.md))
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.medium,
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f))
+                ) {
+                    Column(modifier = Modifier.padding(spacing.md)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            CobaltSquareBadge(
+                                icon = Icons.Filled.CloudDownload,
+                                size = 36.dp
+                            )
+                            Spacer(modifier = Modifier.width(spacing.sm))
+                            Text(
+                                text = "Download Offline English & Hindi Packs",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(spacing.xs))
+                        Text(
+                            text = "WhatsApp notifications translate offline using Google ML Kit (~30 MB). Download the packs once so incoming messages translate reliably.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                        Spacer(modifier = Modifier.height(spacing.sm))
+                        PrimaryButton(
+                            text = if (isDownloadingModels) "Downloading Offline Packs..." else "Download Packs (~30 MB)",
+                            onClick = onDownloadOfflineModels,
+                            enabled = !isDownloadingModels,
+                            isLoading = isDownloadingModels,
+                            leadingIcon = Icons.Filled.CloudDownload,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
+            }
+
+            if (!diagnosticMessage.isNullOrBlank()) {
+                Spacer(modifier = Modifier.height(spacing.md))
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.medium,
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(spacing.md),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Warning,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onErrorContainer
+                        )
+                        Spacer(modifier = Modifier.width(spacing.sm))
+                        Text(
+                            text = diagnosticMessage,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onErrorContainer
+                        )
+                    }
+                }
+            }
+
             Spacer(modifier = Modifier.height(spacing.md))
 
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = MaterialTheme.shapes.medium,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                border = BorderStroke(1.dp, brand.hairline)
             ) {
                 Column {
                     SettingsItem(
@@ -284,6 +376,7 @@ internal fun NotificationTranslationScreenContent(
                             }
                         }
                     )
+                    HorizontalDivider(color = brand.hairline, modifier = Modifier.padding(horizontal = spacing.md))
                     SettingsItem(
                         title = "Show on Notification Shade",
                         subtitle = if (hasPostPermission) {
@@ -299,26 +392,28 @@ internal fun NotificationTranslationScreenContent(
 
             Spacer(modifier = Modifier.height(spacing.lg))
 
-            Text(
-                text = "Supported Applications",
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.primary
-            )
+            EditorialSectionHeader(title = "Supported Applications")
             Spacer(modifier = Modifier.height(spacing.xs))
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = MaterialTheme.shapes.medium,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                border = BorderStroke(1.dp, brand.hairline)
             ) {
                 Column {
-                    SupportedNotificationApps.all.forEach { app ->
+                    SupportedNotificationApps.all.forEachIndexed { index, app ->
                         SettingsItem(
                             title = app.displayName,
                             subtitle = app.packageName,
                             checked = app.packageName in preferences.notificationAllowedPackages,
                             onCheckedChange = { checked -> onAppAllowedChange(app.packageName, checked) }
                         )
+                        if (index < SupportedNotificationApps.all.lastIndex) {
+                            HorizontalDivider(
+                                color = brand.hairline,
+                                modifier = Modifier.padding(horizontal = spacing.md)
+                            )
+                        }
                     }
                 }
             }
@@ -331,9 +426,9 @@ internal fun NotificationTranslationScreenContent(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Live Memory-Only Translations",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.primary
+                    text = "LIVE MEMORY-ONLY TRANSLATIONS",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 if (translations.isNotEmpty()) {
                     TextButton(onClick = onClearTransient) {
@@ -353,7 +448,7 @@ internal fun NotificationTranslationScreenContent(
                     modifier = Modifier.fillMaxWidth(),
                     shape = MaterialTheme.shapes.medium,
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    border = BorderStroke(1.dp, brand.hairline)
                 ) {
                     EmptyState(
                         icon = Icons.Filled.Notifications,
@@ -368,7 +463,7 @@ internal fun NotificationTranslationScreenContent(
                             modifier = Modifier.fillMaxWidth(),
                             shape = MaterialTheme.shapes.medium,
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                            border = BorderStroke(1.dp, brand.hairline)
                         ) {
                             Column(modifier = Modifier.padding(spacing.md)) {
                                 Row(
@@ -376,19 +471,26 @@ internal fun NotificationTranslationScreenContent(
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text(
-                                        text = listOfNotNull(item.appName, item.senderTitle).joinToString(" • "),
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.weight(1f)
-                                    )
+                                    Surface(
+                                        shape = RoundedCornerShape(4.dp),
+                                        color = MaterialTheme.colorScheme.primaryContainer
+                                    ) {
+                                        Text(
+                                            text = listOfNotNull(item.appName, item.senderTitle).joinToString(" • "),
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                        )
+                                    }
                                     IconButton(onClick = { onCopyTranslation(item.translatedText) }) {
                                         Icon(
                                             imageVector = Icons.Filled.ContentCopy,
-                                            contentDescription = "Copy translated notification"
+                                            contentDescription = "Copy translated notification",
+                                            tint = MaterialTheme.colorScheme.primary
                                         )
                                     }
                                 }
+                                Spacer(modifier = Modifier.height(spacing.xs))
                                 Text(
                                     text = item.originalSnippet,
                                     style = MaterialTheme.typography.bodyMedium,

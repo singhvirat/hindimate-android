@@ -109,4 +109,22 @@ class NotificationPayloadExtractorTest {
         ) as NotificationExtractionResult.Extracted
         assertEquals(500, longResult.messageText.length)
     }
+
+    @Test
+    fun `falls back to latest InboxStyle text line when text is group count`() {
+        val result = NotificationPayloadExtractor.extractFromFields(
+            isOngoing = false,
+            isGroupSummary = false,
+            isSecretVisibility = false,
+            title = "Priya",
+            text = "3 new messages",
+            bigText = null,
+            latestMessagingStyleText = null,
+            latestTextLine = "Please call when you reach home"
+        )
+
+        assertTrue(result is NotificationExtractionResult.Extracted)
+        val extracted = result as NotificationExtractionResult.Extracted
+        assertEquals("Please call when you reach home", extracted.messageText)
+    }
 }

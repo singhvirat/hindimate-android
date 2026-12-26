@@ -29,6 +29,9 @@ class TransientNotificationStore @Inject constructor() {
     private val _items = MutableStateFlow<List<TransientNotificationTranslation>>(emptyList())
     val items: StateFlow<List<TransientNotificationTranslation>> = _items.asStateFlow()
 
+    private val _lastDiagnostic = MutableStateFlow<String?>(null)
+    val lastDiagnostic: StateFlow<String?> = _lastDiagnostic.asStateFlow()
+
     @Synchronized
     fun add(
         packageName: String,
@@ -39,6 +42,7 @@ class TransientNotificationStore @Inject constructor() {
         detectedSourceLanguage: String?,
         receivedAt: Long = System.currentTimeMillis()
     ) {
+        _lastDiagnostic.value = null
         val entry = TransientNotificationTranslation(
             id = idGenerator.incrementAndGet(),
             packageName = packageName,
@@ -52,9 +56,14 @@ class TransientNotificationStore @Inject constructor() {
         _items.value = (listOf(entry) + _items.value).take(MAX_TRANSIENT_ITEMS)
     }
 
+    fun recordDiagnostic(message: String?) {
+        _lastDiagnostic.value = message
+    }
+
     @Synchronized
     fun clear() {
         _items.value = emptyList()
+        _lastDiagnostic.value = null
     }
 
     companion object {

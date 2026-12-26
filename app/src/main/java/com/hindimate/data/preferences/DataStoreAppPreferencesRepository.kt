@@ -14,6 +14,7 @@ import com.hindimate.core.preferences.AppPreferencesRepository
 import com.hindimate.core.preferences.AppThemeMode
 import com.hindimate.core.preferences.KeyboardHeightMode
 import com.hindimate.domain.model.InputScriptMode
+import com.hindimate.notifications.SupportedNotificationApps
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -79,7 +80,8 @@ class DataStoreAppPreferencesRepository @Inject constructor(
                     showNumberRow = prefs[Keys.SHOW_NUMBER_ROW] ?: false,
                     historyEnabled = prefs[Keys.HISTORY_ENABLED] ?: true,
                     notificationTranslationEnabled = prefs[Keys.NOTIFICATION_TRANSLATION_ENABLED] ?: false,
-                    notificationAllowedPackages = prefs[Keys.NOTIFICATION_ALLOWED_PACKAGES] ?: emptySet(),
+                    notificationAllowedPackages = prefs[Keys.NOTIFICATION_ALLOWED_PACKAGES]
+                        ?: SupportedNotificationApps.defaultAllowedPackages,
                     notificationShowAlert = prefs[Keys.NOTIFICATION_SHOW_ALERT] ?: true
                 )
             }

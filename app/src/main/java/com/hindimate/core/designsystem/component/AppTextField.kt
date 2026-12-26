@@ -13,6 +13,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 
 @Composable
 fun AppTextField(
@@ -27,9 +28,33 @@ fun AppTextField(
     isError: Boolean = false,
     supportingText: String? = null,
     showClearButton: Boolean = true,
+    onNavySurface: Boolean = false,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default
 ) {
+    val colors = if (onNavySurface) {
+        OutlinedTextFieldDefaults.colors(
+            focusedTextColor = Color.White,
+            unfocusedTextColor = Color.White,
+            cursorColor = Color.White,
+            focusedBorderColor = Color.White.copy(alpha = 0.45f),
+            unfocusedBorderColor = Color.White.copy(alpha = 0.22f),
+            focusedContainerColor = Color.White.copy(alpha = 0.12f),
+            unfocusedContainerColor = Color.White.copy(alpha = 0.10f),
+            focusedPlaceholderColor = Color.White.copy(alpha = 0.65f),
+            unfocusedPlaceholderColor = Color.White.copy(alpha = 0.65f),
+            focusedTrailingIconColor = Color.White,
+            unfocusedTrailingIconColor = Color.White.copy(alpha = 0.8f)
+        )
+    } else {
+        OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = MaterialTheme.colorScheme.primary,
+            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+            focusedContainerColor = MaterialTheme.colorScheme.surface,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+        )
+    }
+
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
@@ -38,7 +63,11 @@ fun AppTextField(
         placeholder = {
             Text(
                 text = placeholder,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                color = if (onNavySurface) {
+                    Color.White.copy(alpha = 0.65f)
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
+                }
             )
         },
         minLines = minLines,
@@ -59,12 +88,7 @@ fun AppTextField(
             null
         },
         shape = MaterialTheme.shapes.medium,
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = MaterialTheme.colorScheme.primary,
-            unfocusedBorderColor = MaterialTheme.colorScheme.outline,
-            focusedContainerColor = MaterialTheme.colorScheme.surface,
-            unfocusedContainerColor = MaterialTheme.colorScheme.surface
-        ),
+        colors = colors,
         keyboardOptions = keyboardOptions,
         keyboardActions = keyboardActions
     )

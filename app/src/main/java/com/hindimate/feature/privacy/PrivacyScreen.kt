@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -18,6 +19,7 @@ import androidx.compose.material.icons.filled.Security
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -39,7 +41,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.hindimate.core.designsystem.component.AppTopBar
+import com.hindimate.core.designsystem.component.EditorialSectionHeader
+import com.hindimate.core.designsystem.component.NavyHeroHeader
 import com.hindimate.core.designsystem.component.SecondaryButton
 import com.hindimate.core.designsystem.component.SettingsItem
 import com.hindimate.core.designsystem.theme.HindiMateTheme
@@ -103,6 +106,7 @@ internal fun PrivacyScreenContent(
     onNavigateBack: () -> Unit
 ) {
     val spacing = HindiMateTheme.spacing
+    val brand = HindiMateTheme.brand
     var showConfirmDelete by remember { mutableStateOf(false) }
     var showPrivacyPolicyDialog by remember { mutableStateOf(false) }
 
@@ -152,8 +156,9 @@ internal fun PrivacyScreenContent(
 
     Scaffold(
         topBar = {
-            AppTopBar(
+            NavyHeroHeader(
                 title = "Privacy & Data Safety",
+                subtitle = "On-device first • Zero tracking",
                 onNavigateBack = onNavigateBack
             )
         },
@@ -165,14 +170,18 @@ internal fun PrivacyScreenContent(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .navigationBarsPadding()
                 .verticalScroll(rememberScrollState())
                 .padding(spacing.md)
         ) {
+            EditorialSectionHeader(title = "Privacy Guarantees")
+            Spacer(modifier = Modifier.height(spacing.xs))
+
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = MaterialTheme.shapes.medium,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                border = BorderStroke(1.dp, brand.hairline)
             ) {
                 Column {
                     SettingsItem(
@@ -180,18 +189,35 @@ internal fun PrivacyScreenContent(
                         subtitle = "HindiMate detects password and private fields and disables learning and suggestions.",
                         icon = Icons.Filled.Security
                     )
+                    HorizontalDivider(color = brand.hairline, modifier = Modifier.padding(horizontal = spacing.md))
                     SettingsItem(
                         title = "Zero Raw Keystroke Logging",
                         subtitle = "What you type on the keyboard is never stored or uploaded."
                     )
+                    HorizontalDivider(color = brand.hairline, modifier = Modifier.padding(horizontal = spacing.md))
                     SettingsItem(
                         title = "On-Device First",
                         subtitle = "Transliteration runs offline. Translation runs on-device via Google ML Kit (internet is used only once to download offline language packs)."
                     )
+                    HorizontalDivider(color = brand.hairline, modifier = Modifier.padding(horizontal = spacing.md))
                     SettingsItem(
                         title = "Shared Messages Never Auto-Saved",
                         subtitle = "Text shared via Android Share is translated in memory only."
                     )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(spacing.lg))
+            EditorialSectionHeader(title = "Controls & Permissions")
+            Spacer(modifier = Modifier.height(spacing.xs))
+
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.medium,
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(1.dp, brand.hairline)
+            ) {
+                Column {
                     SettingsItem(
                         title = "Notification Access Permission",
                         subtitle = if (notificationAccessGranted) {
@@ -202,12 +228,14 @@ internal fun PrivacyScreenContent(
                         icon = Icons.Filled.Notifications,
                         onClick = onNavigateToNotificationTranslation
                     )
+                    HorizontalDivider(color = brand.hairline, modifier = Modifier.padding(horizontal = spacing.md))
                     SettingsItem(
                         title = "Save Translation History",
                         subtitle = "Currently storing ${uiState.savedHistoryCount} local translation(s)",
                         checked = historyEnabled,
                         onCheckedChange = onHistoryEnabledChange
                     )
+                    HorizontalDivider(color = brand.hairline, modifier = Modifier.padding(horizontal = spacing.md))
                     SettingsItem(
                         title = "Privacy Policy",
                         subtitle = "Read how HindiMate handles your data",

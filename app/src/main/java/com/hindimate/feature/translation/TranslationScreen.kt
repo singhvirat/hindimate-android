@@ -52,10 +52,12 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hindimate.app.share.SharedTextEvent
 import com.hindimate.core.designsystem.component.AppTextField
-import com.hindimate.core.designsystem.component.AppTopBar
+import com.hindimate.core.designsystem.component.CobaltSquareBadge
+import com.hindimate.core.designsystem.component.EditorialSectionHeader
 import com.hindimate.core.designsystem.component.EmptyState
 import com.hindimate.core.designsystem.component.LanguageSelector
 import com.hindimate.core.designsystem.component.LoadingIndicator
+import com.hindimate.core.designsystem.component.NavyHeroHeader
 import com.hindimate.core.designsystem.component.PrimaryButton
 import com.hindimate.core.designsystem.component.SecondaryButton
 import com.hindimate.core.designsystem.component.SuggestionChip
@@ -132,7 +134,53 @@ internal fun TranslationScreenContent(
     var showTargetMenu by remember { mutableStateOf(false) }
 
     Scaffold(
-        topBar = { AppTopBar(title = "Translate") },
+        topBar = {
+            NavyHeroHeader(
+                title = "Translate",
+                subtitle = "On-device English ↔ Hindi"
+            ) {
+                Column {
+                    LanguageSelector(
+                        sourceLabel = uiState.sourceLanguage.displayName,
+                        targetLabel = uiState.targetLanguage.displayName,
+                        onSwapClick = onSwapLanguages,
+                        onNavySurface = true,
+                        onSourceClick = { showSourceMenu = true },
+                        onTargetClick = { showTargetMenu = true }
+                    )
+
+                    DropdownMenu(
+                        expanded = showSourceMenu,
+                        onDismissRequest = { showSourceMenu = false }
+                    ) {
+                        TranslationLanguage.selectableSources.forEach { lang ->
+                            DropdownMenuItem(
+                                text = { Text(lang.displayName) },
+                                onClick = {
+                                    showSourceMenu = false
+                                    onSourceLanguageSelected(lang)
+                                }
+                            )
+                        }
+                    }
+
+                    DropdownMenu(
+                        expanded = showTargetMenu,
+                        onDismissRequest = { showTargetMenu = false }
+                    ) {
+                        TranslationLanguage.selectableTargets.forEach { lang ->
+                            DropdownMenuItem(
+                                text = { Text(lang.displayName) },
+                                onClick = {
+                                    showTargetMenu = false
+                                    onTargetLanguageSelected(lang)
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+        },
         snackbarHost = { SnackbarHost(snackbarHostState) },
         contentWindowInsets = WindowInsets(0),
         containerColor = MaterialTheme.colorScheme.background
@@ -144,70 +192,28 @@ internal fun TranslationScreenContent(
                 .verticalScroll(rememberScrollState())
                 .padding(spacing.md)
         ) {
-            Column {
-                LanguageSelector(
-                    sourceLabel = uiState.sourceLanguage.displayName,
-                    targetLabel = uiState.targetLanguage.displayName,
-                    onSwapClick = onSwapLanguages,
-                    onSourceClick = { showSourceMenu = true },
-                    onTargetClick = { showTargetMenu = true }
-                )
-
-                DropdownMenu(
-                    expanded = showSourceMenu,
-                    onDismissRequest = { showSourceMenu = false }
-                ) {
-                    TranslationLanguage.selectableSources.forEach { lang ->
-                        DropdownMenuItem(
-                            text = { Text(lang.displayName) },
-                            onClick = {
-                                showSourceMenu = false
-                                onSourceLanguageSelected(lang)
-                            }
-                        )
-                    }
-                }
-
-                DropdownMenu(
-                    expanded = showTargetMenu,
-                    onDismissRequest = { showTargetMenu = false }
-                ) {
-                    TranslationLanguage.selectableTargets.forEach { lang ->
-                        DropdownMenuItem(
-                            text = { Text(lang.displayName) },
-                            onClick = {
-                                showTargetMenu = false
-                                onTargetLanguageSelected(lang)
-                            }
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(spacing.md))
-
             if (uiState.shareNotice != null) {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = MaterialTheme.shapes.medium,
                     colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.secondaryContainer
-                    )
+                        containerColor = MaterialTheme.colorScheme.primaryContainer
+                    ),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f))
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = spacing.md, vertical = spacing.sm),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            imageVector = Icons.Filled.Share,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSecondaryContainer
+                        CobaltSquareBadge(
+                            icon = Icons.Filled.Share,
+                            size = 32.dp
                         )
-                        Spacer(modifier = Modifier.width(spacing.xs))
+                        Spacer(modifier = Modifier.width(spacing.sm))
                         Text(
                             text = uiState.shareNotice,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
                         )
                     }
                 }
@@ -327,6 +333,8 @@ internal fun TranslationScreenContent(
                         description = "Works on-device and offline once language packs are downloaded."
                     )
                     Spacer(modifier = Modifier.height(spacing.xs))
+                    EditorialSectionHeader(title = "Sample Phrases")
+                    Spacer(modifier = Modifier.height(spacing.xs))
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(spacing.xs),
                         verticalArrangement = Arrangement.spacedBy(spacing.xs)
@@ -371,24 +379,29 @@ private fun OfflineModelBanner(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        border = BorderStroke(1.dp, HindiMateTheme.brand.hairline)
     ) {
         Column(modifier = Modifier.padding(spacing.md)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = if (offlineModelsReady == true) {
+                CobaltSquareBadge(
+                    icon = if (offlineModelsReady == true) {
                         Icons.Filled.CheckCircle
                     } else {
                         Icons.Filled.CloudDownload
                     },
-                    contentDescription = null,
-                    tint = if (offlineModelsReady == true) {
+                    size = 36.dp,
+                    containerColor = if (offlineModelsReady == true) {
+                        MaterialTheme.colorScheme.tertiaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.primaryContainer
+                    },
+                    contentColor = if (offlineModelsReady == true) {
                         MaterialTheme.colorScheme.tertiary
                     } else {
                         MaterialTheme.colorScheme.primary
                     }
                 )
-                Spacer(modifier = Modifier.width(spacing.xs))
+                Spacer(modifier = Modifier.width(spacing.sm))
                 Text(
                     text = when (offlineModelsReady) {
                         true -> "Offline English & Hindi packs ready"

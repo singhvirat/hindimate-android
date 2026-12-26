@@ -7,17 +7,18 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.hindimate.core.designsystem.theme.HindiMateTheme
@@ -40,7 +41,7 @@ fun SettingsItem(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 56.dp)
+            .heightIn(min = 58.dp)
             .then(
                 if (clickAction != null) Modifier.clickable(onClick = clickAction)
                 else Modifier
@@ -52,13 +53,13 @@ fun SettingsItem(
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (icon != null) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                modifier = Modifier.size(24.dp),
-                tint = MaterialTheme.colorScheme.primary
+            CobaltSquareBadge(
+                icon = icon,
+                size = 36.dp,
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.primary
             )
-            Spacer(modifier = Modifier.width(HindiMateTheme.spacing.md))
+            Spacer(modifier = Modifier.width(HindiMateTheme.spacing.sm))
         }
         Column(modifier = Modifier.weight(1f)) {
             Text(
@@ -75,9 +76,14 @@ fun SettingsItem(
             }
         }
         if (checked != null && onCheckedChange != null) {
+            Spacer(modifier = Modifier.width(HindiMateTheme.spacing.xs))
             Switch(
                 checked = checked,
-                onCheckedChange = onCheckedChange
+                onCheckedChange = onCheckedChange,
+                colors = SwitchDefaults.colors(
+                    checkedThumbColor = Color.White,
+                    checkedTrackColor = MaterialTheme.colorScheme.primary
+                )
             )
         } else if (onClick != null) {
             Icon(

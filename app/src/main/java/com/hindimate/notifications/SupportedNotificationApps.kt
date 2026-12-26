@@ -15,6 +15,12 @@ object SupportedNotificationApps {
         SupportedNotificationApp("org.thoughtcrime.securesms", "Signal")
     )
 
+    /** WhatsApp is enabled out-of-the-box once the user opts into Notification Translation. */
+    val defaultAllowedPackages: Set<String> = setOf(
+        "com.whatsapp",
+        "com.whatsapp.w4b"
+    )
+
     fun displayNameFor(packageName: String): String {
         return all.firstOrNull { it.packageName == packageName }?.displayName ?: packageName
     }
