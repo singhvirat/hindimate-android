@@ -90,6 +90,7 @@ class HindiMateKeyboardView(
             textSize = 13f
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
+            contentDescription = "Switch keyboard language"
             setPadding(dp(12), dp(6), dp(12), dp(6))
             setOnClickListener {
                 emitFeedback(this)
@@ -262,6 +263,17 @@ class HindiMateKeyboardView(
                 is KeySpec.Enter -> "↵"
                 is KeySpec.Emoji -> spec.glyph
                 is KeySpec.Spacer -> ""
+            }
+            contentDescription = when (spec) {
+                is KeySpec.Character -> spec.label
+                is KeySpec.Shift -> "Shift"
+                is KeySpec.Backspace -> "Backspace"
+                is KeySpec.LayerSwitch -> "Switch to ${spec.label}"
+                is KeySpec.GlobeSwitch -> "Switch input method"
+                is KeySpec.Space -> "Space"
+                is KeySpec.Enter -> "Enter"
+                is KeySpec.Emoji -> "Emoji ${spec.glyph}"
+                is KeySpec.Spacer -> null
             }
 
             when (spec) {

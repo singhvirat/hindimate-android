@@ -1,0 +1,38 @@
+package com.hindimate.domain.model
+
+enum class TranslationLanguage(
+    val code: String,
+    val displayName: String
+) {
+    AUTO("auto", "Auto-detect"),
+    ENGLISH("en", "English"),
+    HINDI("hi", "Hindi");
+
+    companion object {
+        val selectableSources: List<TranslationLanguage> = listOf(AUTO, ENGLISH, HINDI)
+        val selectableTargets: List<TranslationLanguage> = listOf(HINDI, ENGLISH)
+
+        fun fromCode(code: String): TranslationLanguage? {
+            return entries.firstOrNull { it.code.equals(code, ignoreCase = true) }
+        }
+    }
+}
+
+data class TranslationResult(
+    val sourceText: String,
+    val translatedText: String,
+    val sourceLanguage: String,
+    val targetLanguage: String,
+    val detectedSourceLanguage: String? = null
+)
+
+sealed class TranslationException(message: String, cause: Throwable? = null) : Exception(message, cause) {
+    class UnsupportedLanguage(languageCode: String) :
+        TranslationException("Language '$languageCode' is not supported yet.")
+
+    class ModelDownloadRequired(message: String, cause: Throwable? = null) :
+        TranslationException(message, cause)
+
+    class ProviderFailure(message: String, cause: Throwable? = null) :
+        TranslationException(message, cause)
+}

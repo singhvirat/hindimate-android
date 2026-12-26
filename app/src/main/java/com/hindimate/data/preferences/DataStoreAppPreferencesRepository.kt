@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.hindimate.core.preferences.AppFoundationPreferences
 import com.hindimate.core.preferences.AppPreferencesRepository
@@ -37,6 +38,9 @@ class DataStoreAppPreferencesRepository @Inject constructor(
         val SOUND_ENABLED = booleanPreferencesKey("sound_enabled")
         val SUGGESTIONS_ENABLED = booleanPreferencesKey("suggestions_enabled")
         val AUTO_CAPITALIZE_ENABLED = booleanPreferencesKey("auto_capitalize_enabled")
+        val HISTORY_ENABLED = booleanPreferencesKey("history_enabled")
+        val NOTIFICATION_TRANSLATION_ENABLED = booleanPreferencesKey("notification_translation_enabled")
+        val NOTIFICATION_ALLOWED_PACKAGES = stringSetPreferencesKey("notification_allowed_packages")
     }
 
     override val foundationPreferences: Flow<AppFoundationPreferences> =
@@ -63,7 +67,10 @@ class DataStoreAppPreferencesRepository @Inject constructor(
                     hapticsEnabled = prefs[Keys.HAPTICS_ENABLED] ?: true,
                     soundEnabled = prefs[Keys.SOUND_ENABLED] ?: false,
                     suggestionsEnabled = prefs[Keys.SUGGESTIONS_ENABLED] ?: true,
-                    autoCapitalizeEnabled = prefs[Keys.AUTO_CAPITALIZE_ENABLED] ?: true
+                    autoCapitalizeEnabled = prefs[Keys.AUTO_CAPITALIZE_ENABLED] ?: true,
+                    historyEnabled = prefs[Keys.HISTORY_ENABLED] ?: true,
+                    notificationTranslationEnabled = prefs[Keys.NOTIFICATION_TRANSLATION_ENABLED] ?: false,
+                    notificationAllowedPackages = prefs[Keys.NOTIFICATION_ALLOWED_PACKAGES] ?: emptySet()
                 )
             }
 
@@ -93,5 +100,17 @@ class DataStoreAppPreferencesRepository @Inject constructor(
 
     override suspend fun setAutoCapitalizeEnabled(enabled: Boolean) {
         context.appPreferencesDataStore.edit { it[Keys.AUTO_CAPITALIZE_ENABLED] = enabled }
+    }
+
+    override suspend fun setHistoryEnabled(enabled: Boolean) {
+        context.appPreferencesDataStore.edit { it[Keys.HISTORY_ENABLED] = enabled }
+    }
+
+    override suspend fun setNotificationTranslationEnabled(enabled: Boolean) {
+        context.appPreferencesDataStore.edit { it[Keys.NOTIFICATION_TRANSLATION_ENABLED] = enabled }
+    }
+
+    override suspend fun setNotificationAllowedPackages(packages: Set<String>) {
+        context.appPreferencesDataStore.edit { it[Keys.NOTIFICATION_ALLOWED_PACKAGES] = packages }
     }
 }

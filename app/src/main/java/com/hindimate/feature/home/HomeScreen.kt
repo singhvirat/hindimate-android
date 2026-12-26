@@ -26,10 +26,12 @@ import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -40,14 +42,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hindimate.core.designsystem.component.EmptyState
 import com.hindimate.core.designsystem.component.PrimaryButton
 import com.hindimate.core.designsystem.component.SettingsItem
 import com.hindimate.core.designsystem.theme.HindiMateTheme
+import com.hindimate.domain.model.TranslationHistoryItem
+import com.hindimate.domain.model.TranslationLanguage
 
 @Composable
 fun HomeScreen(
@@ -56,11 +63,12 @@ fun HomeScreen(
     onNavigateToTranslation: () -> Unit,
     onNavigateToHistory: () -> Unit,
     onNavigateToPrivacy: () -> Unit,
-    onNavigateToSettings: () -> Unit
+    onNavigateToSettings: () -> Unit,
+    viewModel: HomeViewModel = hiltViewModel()
 ) {
+    val recentTranslations by viewModel.recentTranslations.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    val spacing = HindiMateTheme.spacing
     var keyboardStatus by remember { mutableStateOf(readKeyboardActivationStatus(context)) }
 
     DisposableEffect(lifecycleOwner) {
@@ -72,6 +80,31 @@ fun HomeScreen(
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
+
+    HomeScreenContent(
+        keyboardStatus = keyboardStatus,
+        recentTranslations = recentTranslations,
+        onNavigateToKeyboardSetup = onNavigateToKeyboardSetup,
+        onNavigateToTransliteration = onNavigateToTransliteration,
+        onNavigateToTranslation = onNavigateToTranslation,
+        onNavigateToHistory = onNavigateToHistory,
+        onNavigateToPrivacy = onNavigateToPrivacy,
+        onNavigateToSettings = onNavigateToSettings
+    )
+}
+
+@Composable
+internal fun HomeScreenContent(
+    keyboardStatus: KeyboardActivationStatus,
+    recentTranslations: List<TranslationHistoryItem>,
+    onNavigateToKeyboardSetup: () -> Unit,
+    onNavigateToTransliteration: () -> Unit,
+    onNavigateToTranslation: () -> Unit,
+    onNavigateToHistory: () -> Unit,
+    onNavigateToPrivacy: () -> Unit,
+    onNavigateToSettings: () -> Unit
+) {
+    val spacing = HindiMateTheme.spacing
 
     Column(
         modifier = Modifier
@@ -192,12 +225,23 @@ fun HomeScreen(
 
         Spacer(modifier = Modifier.height(spacing.lg))
 
-        Text(
-            text = "Recent Translations",
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onBackground
-        )
-        Spacer(modifier = Modifier.height(spacing.sm))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Recent Translations",
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onBackground
+            )
+            if (recentTranslations.isNotEmpty()) {
+                TextButton(onClick = onNavigateToHistory) {
+                    Text("View All")
+                }
+            }
+        }
+        Spacer(modifier = Modifier.height(spacing.xs))
 
         Card(
             modifier = Modifier.fillMaxWidth(),
@@ -205,13 +249,55 @@ fun HomeScreen(
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
         ) {
-            EmptyState(
-                icon = Icons.Filled.History,
-                title = "No saved translations yet",
-                description = "Your optional translation history will appear here once enabled and used.",
-                actionLabel = "View History",
-                onActionClick = onNavigateToHistory
-            )
+            if (recentTranslations.isEmpty()) {
+                EmptyState(
+                    icon = Icons.Filled.History,
+                    title = "No saved translations yet",
+                    description = "Your optional translation history will appear here once enabled and used.",
+                    actionLabel = "View History",
+                    onActionClick = onNavigateToHistory
+                )
+            } else {
+                Column(modifier = Modifier.padding(vertical = spacing.xs)) {
+                    recentTranslations.forEachIndexed { index, item ->
+                        val src = TranslationLanguage.fromCode(item.sourceLanguage)?.displayName
+                            ?: item.sourceLanguage.uppercase()
+                        val tgt = TranslationLanguage.fromCode(item.targetLanguage)?.displayName
+                            ?: item.targetLanguage.uppercase()
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = spacing.md, vertical = spacing.xs)
+                        ) {
+                            Text(
+                                text = "$src → $tgt",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Text(
+                                text = item.sourceText,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = item.translatedText,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        if (index < recentTranslations.lastIndex) {
+                            HorizontalDivider(
+                                color = MaterialTheme.colorScheme.outlineVariant,
+                                modifier = Modifier.padding(horizontal = spacing.md)
+                            )
+                        }
+                    }
+                }
+            }
         }
 
         Spacer(modifier = Modifier.height(spacing.lg))

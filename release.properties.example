@@ -1,0 +1,5 @@
+# Copy to release.properties (ignored by Git) and fill in your release keystore details.
+storeFile=release-keystore.jks
+storePassword=CHANGE_ME
+keyAlias=hindimate
+keyPassword=CHANGE_ME

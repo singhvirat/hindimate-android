@@ -2,16 +2,21 @@ package com.hindimate.app
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.hindimate.app.share.SharedTextEvent
+import com.hindimate.app.share.SharedTextPayload
 import com.hindimate.core.preferences.AppFoundationPreferences
 import com.hindimate.core.preferences.AppPreferencesRepository
 import com.hindimate.core.preferences.AppThemeMode
 import com.hindimate.domain.model.InputScriptMode
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
 
 data class MainUiState(
@@ -26,6 +31,10 @@ data class MainUiState(
 class MainViewModel @Inject constructor(
     private val preferencesRepository: AppPreferencesRepository
 ) : ViewModel() {
+
+    private val shareEventCounter = AtomicLong(0L)
+    private val _pendingShareEvent = MutableStateFlow<SharedTextEvent?>(null)
+    val pendingShareEvent: StateFlow<SharedTextEvent?> = _pendingShareEvent.asStateFlow()
 
     val uiState: StateFlow<MainUiState> = preferencesRepository.foundationPreferences
         .map { prefs: AppFoundationPreferences ->
@@ -79,6 +88,39 @@ class MainViewModel @Inject constructor(
     fun setAutoCapitalizeEnabled(enabled: Boolean) {
         viewModelScope.launch {
             preferencesRepository.setAutoCapitalizeEnabled(enabled)
+        }
+    }
+
+    fun setHistoryEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            preferencesRepository.setHistoryEnabled(enabled)
+        }
+    }
+
+    fun setNotificationTranslationEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            preferencesRepository.setNotificationTranslationEnabled(enabled)
+        }
+    }
+
+    fun setNotificationAppAllowed(packageName: String, allowed: Boolean) {
+        viewModelScope.launch {
+            val current = uiState.value.preferences.notificationAllowedPackages
+            val updated = if (allowed) current + packageName else current - packageName
+            preferencesRepository.setNotificationAllowedPackages(updated)
+        }
+    }
+
+    fun onIncomingShare(payload: SharedTextPayload) {
+        _pendingShareEvent.value = SharedTextEvent(
+            id = shareEventCounter.incrementAndGet(),
+            payload = payload
+        )
+    }
+
+    fun consumeIncomingShare(eventId: Long) {
+        if (_pendingShareEvent.value?.id == eventId) {
+            _pendingShareEvent.value = null
         }
     }
 }

@@ -1,5 +1,6 @@
 package com.hindimate.app
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -10,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hindimate.app.navigation.HindiMateAppShell
+import com.hindimate.app.share.ShareIntentParser
 import com.hindimate.core.designsystem.theme.HindiMateTheme
 import com.hindimate.core.preferences.AppThemeMode
 import dagger.hilt.android.AndroidEntryPoint
@@ -27,10 +29,15 @@ class MainActivity : ComponentActivity() {
             mainViewModel.uiState.value.isLoading
         }
 
+        if (savedInstanceState == null) {
+            ShareIntentParser.fromIntent(intent)?.let(mainViewModel::onIncomingShare)
+        }
+
         enableEdgeToEdge()
 
         setContent {
             val uiState by mainViewModel.uiState.collectAsStateWithLifecycle()
+            val pendingShareEvent by mainViewModel.pendingShareEvent.collectAsStateWithLifecycle()
             val darkTheme = when (uiState.themeMode) {
                 AppThemeMode.SYSTEM -> isSystemInDarkTheme()
                 AppThemeMode.LIGHT -> false
@@ -42,16 +49,27 @@ class MainActivity : ComponentActivity() {
                     HindiMateAppShell(
                         onboardingCompleted = uiState.onboardingCompleted,
                         preferences = uiState.preferences,
+                        pendingShareEvent = pendingShareEvent,
+                        onConsumeShareEvent = mainViewModel::consumeIncomingShare,
                         onCompleteOnboarding = mainViewModel::completeOnboarding,
                         onThemeModeChange = mainViewModel::setThemeMode,
                         onDefaultScriptModeChange = mainViewModel::setDefaultScriptMode,
                         onHapticsEnabledChange = mainViewModel::setHapticsEnabled,
                         onSoundEnabledChange = mainViewModel::setSoundEnabled,
                         onSuggestionsEnabledChange = mainViewModel::setSuggestionsEnabled,
-                        onAutoCapitalizeEnabledChange = mainViewModel::setAutoCapitalizeEnabled
+                        onAutoCapitalizeEnabledChange = mainViewModel::setAutoCapitalizeEnabled,
+                        onHistoryEnabledChange = mainViewModel::setHistoryEnabled,
+                        onNotificationTranslationEnabledChange = mainViewModel::setNotificationTranslationEnabled,
+                        onNotificationAppAllowedChange = mainViewModel::setNotificationAppAllowed
                     )
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        ShareIntentParser.fromIntent(intent)?.let(mainViewModel::onIncomingShare)
     }
 }

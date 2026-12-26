@@ -12,4 +12,7 @@ interface AppPreferencesRepository {
     suspend fun setSoundEnabled(enabled: Boolean)
     suspend fun setSuggestionsEnabled(enabled: Boolean)
     suspend fun setAutoCapitalizeEnabled(enabled: Boolean)
+    suspend fun setHistoryEnabled(enabled: Boolean)
+    suspend fun setNotificationTranslationEnabled(enabled: Boolean)
+    suspend fun setNotificationAllowedPackages(packages: Set<String>)
 }

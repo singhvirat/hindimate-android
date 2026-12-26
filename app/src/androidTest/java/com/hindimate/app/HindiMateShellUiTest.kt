@@ -36,7 +36,7 @@ class HindiMateShellUiTest {
         composeRule.onNodeWithText("Hinglish → Hindi").assertIsDisplayed()
 
         composeRule.onNodeWithText("Translate").performClick()
-        composeRule.onNodeWithText("English").assertIsDisplayed()
+        composeRule.onNodeWithText("Auto-detect").assertIsDisplayed()
 
         composeRule.onNodeWithText("Settings").performClick()
         composeRule.onNodeWithText("App & Keyboard Theme").assertIsDisplayed()

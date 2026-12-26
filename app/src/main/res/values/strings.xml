@@ -1,6 +1,7 @@
 <resources>
     <string name="app_name">HindiMate</string>
     <string name="ime_name">HindiMate Keyboard</string>
+    <string name="notification_listener_label">HindiMate Notification Translator</string>
     <string name="subtype_hinglish">Hinglish → Hindi</string>
     <string name="subtype_english">English (India)</string>
     <string name="tagline">Type naturally. Communicate in your language.</string>

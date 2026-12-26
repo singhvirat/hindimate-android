@@ -19,6 +19,9 @@ Privacy-first Android Hinglish-to-Hindi keyboard and on-device translation assis
 - [Development Plan](DEVELOPMENT_PLAN.md)
 - [Technical Decisions](TECHNICAL_DECISIONS.md)
 - [Development Status](DEVELOPMENT_STATUS.md)
+- [Privacy Policy](PRIVACY_POLICY.md)
+- [Play Store Listing & Data Safety](PLAY_STORE_LISTING.md)
+- [Release Checklist](RELEASE_CHECKLIST.md)
 
 ## Requirements
 

@@ -8,6 +8,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -16,12 +17,14 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.hindimate.app.share.SharedTextEvent
 import com.hindimate.core.preferences.AppFoundationPreferences
 import com.hindimate.core.preferences.AppThemeMode
 import com.hindimate.domain.model.InputScriptMode
 import com.hindimate.feature.history.HistoryScreen
 import com.hindimate.feature.home.HomeScreen
 import com.hindimate.feature.keyboardsetup.KeyboardSetupScreen
+import com.hindimate.feature.notifications.NotificationTranslationScreen
 import com.hindimate.feature.onboarding.OnboardingScreen
 import com.hindimate.feature.privacy.PrivacyScreen
 import com.hindimate.feature.settings.SettingsScreen
@@ -32,23 +35,36 @@ import com.hindimate.feature.transliteration.TransliterationScreen
 fun HindiMateAppShell(
     onboardingCompleted: Boolean,
     preferences: AppFoundationPreferences,
+    pendingShareEvent: SharedTextEvent? = null,
+    onConsumeShareEvent: (Long) -> Unit = {},
     onCompleteOnboarding: () -> Unit,
     onThemeModeChange: (AppThemeMode) -> Unit,
     onDefaultScriptModeChange: (InputScriptMode) -> Unit = {},
     onHapticsEnabledChange: (Boolean) -> Unit = {},
     onSoundEnabledChange: (Boolean) -> Unit = {},
     onSuggestionsEnabledChange: (Boolean) -> Unit = {},
-    onAutoCapitalizeEnabledChange: (Boolean) -> Unit = {}
+    onAutoCapitalizeEnabledChange: (Boolean) -> Unit = {},
+    onHistoryEnabledChange: (Boolean) -> Unit = {},
+    onNotificationTranslationEnabledChange: (Boolean) -> Unit = {},
+    onNotificationAppAllowedChange: (String, Boolean) -> Unit = { _, _ -> }
 ) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
 
     val showBottomBar = topLevelTabs.any { it.destination.route == currentRoute }
-    val startDestination = if (onboardingCompleted) {
-        HindiMateDestination.HOME.route
-    } else {
-        HindiMateDestination.ONBOARDING.route
+    val startDestination = when {
+        pendingShareEvent != null -> HindiMateDestination.TRANSLATION.route
+        onboardingCompleted -> HindiMateDestination.HOME.route
+        else -> HindiMateDestination.ONBOARDING.route
+    }
+
+    LaunchedEffect(pendingShareEvent?.id) {
+        if (pendingShareEvent != null && currentRoute != HindiMateDestination.TRANSLATION.route) {
+            navController.navigate(HindiMateDestination.TRANSLATION.route) {
+                launchSingleTop = true
+            }
+        }
     }
 
     Scaffold(
@@ -154,7 +170,10 @@ fun HindiMateAppShell(
             }
 
             composable(HindiMateDestination.TRANSLATION.route) {
-                TranslationScreen()
+                TranslationScreen(
+                    pendingShareEvent = pendingShareEvent,
+                    onConsumeShareEvent = onConsumeShareEvent
+                )
             }
 
             composable(HindiMateDestination.KEYBOARD_SETUP.route) {
@@ -169,6 +188,8 @@ fun HindiMateAppShell(
 
             composable(HindiMateDestination.HISTORY.route) {
                 HistoryScreen(
+                    historyEnabled = preferences.historyEnabled,
+                    onHistoryEnabledChange = onHistoryEnabledChange,
                     onNavigateBack = { navController.popBackStack() }
                 )
             }
@@ -182,6 +203,7 @@ fun HindiMateAppShell(
                     onSoundEnabledChange = onSoundEnabledChange,
                     onSuggestionsEnabledChange = onSuggestionsEnabledChange,
                     onAutoCapitalizeEnabledChange = onAutoCapitalizeEnabledChange,
+                    onHistoryEnabledChange = onHistoryEnabledChange,
                     onNavigateToKeyboardSetup = {
                         navController.navigate(HindiMateDestination.KEYBOARD_SETUP.route)
                     },
@@ -190,12 +212,29 @@ fun HindiMateAppShell(
                     },
                     onNavigateToPrivacy = {
                         navController.navigate(HindiMateDestination.PRIVACY.route)
+                    },
+                    onNavigateToNotificationTranslation = {
+                        navController.navigate(HindiMateDestination.NOTIFICATION_TRANSLATION.route)
                     }
                 )
             }
 
             composable(HindiMateDestination.PRIVACY.route) {
                 PrivacyScreen(
+                    historyEnabled = preferences.historyEnabled,
+                    onHistoryEnabledChange = onHistoryEnabledChange,
+                    onNavigateToNotificationTranslation = {
+                        navController.navigate(HindiMateDestination.NOTIFICATION_TRANSLATION.route)
+                    },
+                    onNavigateBack = { navController.popBackStack() }
+                )
+            }
+
+            composable(HindiMateDestination.NOTIFICATION_TRANSLATION.route) {
+                NotificationTranslationScreen(
+                    preferences = preferences,
+                    onEnabledChange = onNotificationTranslationEnabledChange,
+                    onAppAllowedChange = onNotificationAppAllowedChange,
                     onNavigateBack = { navController.popBackStack() }
                 )
             }

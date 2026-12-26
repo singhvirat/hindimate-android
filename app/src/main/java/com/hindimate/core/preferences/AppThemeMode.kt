@@ -15,5 +15,8 @@ data class AppFoundationPreferences(
     val hapticsEnabled: Boolean = true,
     val soundEnabled: Boolean = false,
     val suggestionsEnabled: Boolean = true,
-    val autoCapitalizeEnabled: Boolean = true
+    val autoCapitalizeEnabled: Boolean = true,
+    val historyEnabled: Boolean = true,
+    val notificationTranslationEnabled: Boolean = false,
+    val notificationAllowedPackages: Set<String> = emptySet()
 )

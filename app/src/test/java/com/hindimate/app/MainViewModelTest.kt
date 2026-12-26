@@ -1,6 +1,7 @@
 package com.hindimate.app
 
 import app.cash.turbine.test
+import com.hindimate.app.share.SharedTextPayload
 import com.hindimate.core.preferences.AppFoundationPreferences
 import com.hindimate.core.preferences.AppPreferencesRepository
 import com.hindimate.core.preferences.AppThemeMode
@@ -90,6 +91,9 @@ class MainViewModelTest {
         viewModel.setSoundEnabled(true)
         viewModel.setSuggestionsEnabled(false)
         viewModel.setAutoCapitalizeEnabled(false)
+        viewModel.setHistoryEnabled(false)
+        viewModel.setNotificationTranslationEnabled(true)
+        viewModel.setNotificationAppAllowed("com.whatsapp", true)
         testDispatcher.scheduler.advanceUntilIdle()
 
         coVerify { repository.setDefaultScriptMode(InputScriptMode.ENGLISH) }
@@ -97,5 +101,21 @@ class MainViewModelTest {
         coVerify { repository.setSoundEnabled(true) }
         coVerify { repository.setSuggestionsEnabled(false) }
         coVerify { repository.setAutoCapitalizeEnabled(false) }
+        coVerify { repository.setHistoryEnabled(false) }
+        coVerify { repository.setNotificationTranslationEnabled(true) }
+        coVerify { repository.setNotificationAllowedPackages(setOf("com.whatsapp")) }
+    }
+
+    @Test
+    fun `incoming share event is emitted transiently and consumed cleanly`() = runTest {
+        val viewModel = MainViewModel(repository)
+        val payload = SharedTextPayload.Valid("Hello from WhatsApp", wasTruncated = false, originalLength = 19)
+
+        viewModel.onIncomingShare(payload)
+        val event = viewModel.pendingShareEvent.value
+        assertEquals(payload, event?.payload)
+
+        viewModel.consumeIncomingShare(event!!.id)
+        assertEquals(null, viewModel.pendingShareEvent.value)
     }
 }

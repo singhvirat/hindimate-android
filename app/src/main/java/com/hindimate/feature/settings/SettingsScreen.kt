@@ -15,6 +15,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Keyboard
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -41,9 +42,11 @@ fun SettingsScreen(
     onSoundEnabledChange: (Boolean) -> Unit,
     onSuggestionsEnabledChange: (Boolean) -> Unit,
     onAutoCapitalizeEnabledChange: (Boolean) -> Unit,
+    onHistoryEnabledChange: (Boolean) -> Unit,
     onNavigateToKeyboardSetup: () -> Unit,
     onNavigateToHistory: () -> Unit,
-    onNavigateToPrivacy: () -> Unit
+    onNavigateToPrivacy: () -> Unit,
+    onNavigateToNotificationTranslation: () -> Unit
 ) {
     val spacing = HindiMateTheme.spacing
 
@@ -182,10 +185,26 @@ fun SettingsScreen(
                         onClick = onNavigateToKeyboardSetup
                     )
                     SettingsItem(
+                        title = "Save Translation History",
+                        subtitle = "Store manual translations locally on device",
+                        checked = preferences.historyEnabled,
+                        onCheckedChange = onHistoryEnabledChange
+                    )
+                    SettingsItem(
                         title = "Translation History",
-                        subtitle = "Manage saved translations",
+                        subtitle = "Search, copy, or delete saved translations",
                         icon = Icons.Filled.History,
                         onClick = onNavigateToHistory
+                    )
+                    SettingsItem(
+                        title = "Notification Translation (Optional)",
+                        subtitle = if (preferences.notificationTranslationEnabled) {
+                            "Enabled for ${preferences.notificationAllowedPackages.size} app(s)"
+                        } else {
+                            "Disabled • Memory-only opt-in translator"
+                        },
+                        icon = Icons.Filled.Notifications,
+                        onClick = onNavigateToNotificationTranslation
                     )
                     SettingsItem(
                         title = "Privacy & Security",

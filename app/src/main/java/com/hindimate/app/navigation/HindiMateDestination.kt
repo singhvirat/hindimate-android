@@ -19,7 +19,8 @@ enum class HindiMateDestination(val route: String) {
     KEYBOARD_SETUP("keyboard_setup"),
     HISTORY("history"),
     SETTINGS("settings"),
-    PRIVACY("privacy")
+    PRIVACY("privacy"),
+    NOTIFICATION_TRANSLATION("notification_translation")
 }
 
 data class TopLevelTab(
