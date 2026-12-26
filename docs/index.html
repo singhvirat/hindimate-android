@@ -1,0 +1,1914 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HindiMate v1.2.2 — Interactive Prototype</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #ffffff;
+      --surface-variant: #f5f7fc;
+      --ink: #0e1328;
+      --muted: #667085;
+      --primary: #2b4eff;
+      --primary-soft: #eef1ff;
+      --primary-soft-ink: #101c66;
+      --hairline: #ebeef6;
+      --outline: #d5dcec;
+      --teal: #0d9488;
+      --teal-soft: #e0f7f4;
+      --teal-ink: #043d38;
+      --hero-start: #0f163e;
+      --hero-mid: #1b2b85;
+      --hero-end: #2b4eff;
+      --hero-muted: #d6dfff;
+      --kb-bg: #eceff7;
+      --kb-key: #ffffff;
+      --kb-func: #d9e0f2;
+      --kb-shadow: #c2cae0;
+    }
+
+    body.dark {
+      --bg: #0b0e1a;
+      --surface: #12172a;
+      --surface-variant: #1a213b;
+      --ink: #f1f4fb;
+      --muted: #9ba6c4;
+      --primary: #6e86ff;
+      --primary-soft: #1b276b;
+      --primary-soft-ink: #e6ebff;
+      --hairline: #202844;
+      --outline: #2d3759;
+      --teal: #5eead4;
+      --teal-soft: #0a4a43;
+      --teal-ink: #ccfaf2;
+      --kb-bg: #0b0e1a;
+      --kb-key: #1e2540;
+      --kb-func: #151b30;
+      --kb-shadow: #060812;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: linear-gradient(135deg, #eef2ff 0%, #f8fafc 45%, #e5ecff 100%);
+      color: #0e1328;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 24px 16px;
+      gap: 28px;
+      flex-wrap: wrap;
+    }
+
+    /* Side Info / Controls Panel */
+    .studio-panel {
+      width: 360px;
+      max-width: 100%;
+      background: #ffffff;
+      border: 1px solid #dce2f0;
+      border-radius: 16px;
+      padding: 22px;
+      box-shadow: 0 18px 45px rgba(15, 22, 62, 0.08);
+    }
+
+    .brand-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #eef1ff;
+      color: #2b4eff;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.7px;
+      text-transform: uppercase;
+      padding: 5px 10px;
+      border-radius: 4px;
+      margin-bottom: 10px;
+    }
+
+    .studio-panel h1 {
+      font-size: 24px;
+      letter-spacing: -0.5px;
+      margin-bottom: 6px;
+      color: #0e1328;
+    }
+
+    .studio-panel p.lead {
+      font-size: 13.5px;
+      line-height: 1.5;
+      color: #667085;
+      margin-bottom: 18px;
+    }
+
+    .panel-section {
+      border-top: 1px solid #ebeef6;
+      padding-top: 14px;
+      margin-top: 14px;
+    }
+
+    .panel-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: #667085;
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    .quick-jumps {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .jump-btn {
+      border: 1px solid #d5dcec;
+      background: #ffffff;
+      color: #0e1328;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.15s ease;
+    }
+
+    .jump-btn:hover,
+    .jump-btn.active {
+      border-color: #2b4eff;
+      background: #eef1ff;
+      color: #2b4eff;
+    }
+
+    .sim-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .sim-btn {
+      flex: 1;
+      border: none;
+      background: #2b4eff;
+      color: #ffffff;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 9px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .sim-btn.secondary {
+      background: #f5f7fc;
+      color: #0e1328;
+      border: 1px solid #d5dcec;
+    }
+
+    /* Phone Frame */
+    .phone-shell {
+      width: 388px;
+      height: 812px;
+      background: #0f1320;
+      border-radius: 44px;
+      padding: 12px;
+      box-shadow: 0 32px 70px rgba(15, 22, 62, 0.25);
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .phone-screen {
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      border-radius: 34px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    /* Status Bar */
+    .status-bar {
+      height: 36px;
+      padding: 10px 22px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 600;
+      z-index: 30;
+      flex-shrink: 0;
+      transition: color 0.2s ease, background 0.2s ease;
+    }
+
+    .status-bar.on-navy {
+      background: transparent;
+      color: #ffffff;
+    }
+
+    .status-bar.on-light {
+      background: var(--bg);
+      color: var(--ink);
+    }
+
+    /* Shade Notification Banner */
+    .shade-toast {
+      position: absolute;
+      top: 40px;
+      left: 12px;
+      right: 12px;
+      background: #10163e;
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 12px;
+      padding: 11px 13px;
+      z-index: 50;
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.35);
+      transform: translateY(-130%);
+      opacity: 0;
+      transition: all 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    .shade-toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    .shade-toast-title {
+      font-size: 11px;
+      color: #9cb2ff;
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+
+    .shade-toast-body {
+      font-size: 13.5px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .shade-toast-orig {
+      font-size: 11.5px;
+      color: rgba(255, 255, 255, 0.7);
+    }
+
+    /* Main Scroll Viewport */
+    .screen-viewport {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      scroll-behavior: smooth;
+    }
+
+    .screen-viewport::-webkit-scrollbar {
+      width: 0;
+    }
+
+    /* Navy Hero Header */
+    .navy-header {
+      background: linear-gradient(135deg, var(--hero-start), var(--hero-mid) 55%, var(--hero-end));
+      color: #ffffff;
+      padding: 46px 16px 18px;
+      margin-top: -36px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .bars-backdrop {
+      position: absolute;
+      right: 10px;
+      bottom: -4px;
+      display: flex;
+      align-items: flex-end;
+      gap: 6px;
+      pointer-events: none;
+      opacity: 0.24;
+    }
+
+    .bars-backdrop span {
+      width: 24px;
+      background: #627dff;
+      border-radius: 4px 4px 0 0;
+    }
+
+    .navy-header-top {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .back-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      border: none;
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      font-size: 16px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .navy-title {
+      font-size: 23px;
+      font-weight: 700;
+      letter-spacing: -0.4px;
+    }
+
+    .navy-subtitle {
+      font-size: 13px;
+      color: var(--hero-muted);
+      margin-top: 2px;
+    }
+
+    /* Common Content Styles */
+    .content-pad {
+      padding: 16px;
+    }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 18px 0 8px;
+    }
+
+    .section-title {
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .section-link {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--primary);
+      background: none;
+      border: none;
+      cursor: pointer;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .card.pad {
+      padding: 14px;
+    }
+
+    .card.active-step {
+      border: 2px solid var(--primary);
+    }
+
+    .card.done-step {
+      border: 1px solid var(--teal);
+    }
+
+    /* KPI Strip */
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: 1fr 1px 1fr 1px 1fr;
+      align-items: center;
+      padding: 8px 0 14px;
+      border-bottom: 1px solid var(--hairline);
+      text-align: center;
+    }
+
+    .kpi-divider {
+      height: 38px;
+      background: var(--hairline);
+    }
+
+    .kpi-val {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.4px;
+    }
+
+    .kpi-val.accent {
+      color: var(--primary);
+    }
+
+    .kpi-lbl {
+      font-size: 11px;
+      line-height: 1.25;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* Badges & Icons */
+    .cobalt-badge {
+      width: 40px;
+      height: 40px;
+      border-radius: 6px;
+      background: var(--primary);
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-weight: 700;
+    }
+
+    .cobalt-badge.soft {
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .cobalt-badge.teal {
+      background: var(--teal);
+      color: #ffffff;
+    }
+
+    .cobalt-badge small {
+      font-size: 8.5px;
+      letter-spacing: 0.6px;
+      opacity: 0.88;
+    }
+
+    /* Hero Stepped Card */
+    .hero-card {
+      background: linear-gradient(135deg, var(--hero-start), var(--hero-mid) 55%, var(--hero-end));
+      color: #ffffff;
+      border-radius: 12px;
+      padding: 16px;
+      position: relative;
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    .hero-eyebrow {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: var(--hero-muted);
+    }
+
+    .hero-title {
+      font-size: 20px;
+      font-weight: 700;
+      margin: 4px 0;
+    }
+
+    .hero-desc {
+      font-size: 13px;
+      line-height: 1.4;
+      color: var(--hero-muted);
+      position: relative;
+      z-index: 2;
+    }
+
+    .hero-footer {
+      margin-top: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      position: relative;
+      z-index: 2;
+    }
+
+    .hero-tag {
+      background: rgba(255, 255, 255, 0.14);
+      padding: 5px 8px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+    }
+
+    .hero-start-btn {
+      background: #0d1436;
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      padding: 9px 18px;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      cursor: pointer;
+    }
+
+    /* Buttons & Inputs */
+    .btn-primary {
+      width: 100%;
+      min-height: 44px;
+      border: none;
+      border-radius: 8px;
+      background: var(--primary);
+      color: #ffffff;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 10px 16px;
+    }
+
+    .btn-secondary {
+      width: 100%;
+      min-height: 44px;
+      border: 1px solid var(--outline);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 10px 16px;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .btn-row .btn-primary {
+      flex: 1;
+    }
+
+    .btn-row .btn-secondary {
+      width: auto;
+    }
+
+    .text-input {
+      width: 100%;
+      border: 1px solid var(--outline);
+      border-radius: 10px;
+      background: var(--surface-variant);
+      color: var(--ink);
+      padding: 12px;
+      font-family: inherit;
+      font-size: 14px;
+      resize: none;
+      outline: none;
+    }
+
+    .text-input:focus {
+      border-color: var(--primary);
+      background: var(--surface);
+    }
+
+    .text-input.on-navy {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+      padding: 9px 12px;
+    }
+
+    .text-input.on-navy::placeholder {
+      color: rgba(255, 255, 255, 0.7);
+    }
+
+    /* Chips */
+    .chip-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip {
+      border: 1px solid var(--outline);
+      background: var(--surface);
+      color: var(--primary);
+      border-radius: 6px;
+      padding: 6px 11px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .chip.selected {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .chip.on-navy {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(255, 255, 255, 0.25);
+      color: #ffffff;
+    }
+
+    .chip.on-navy.selected {
+      background: #ffffff;
+      border-color: #ffffff;
+      color: #0f163e;
+    }
+
+    /* List Rows */
+    .list-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      cursor: pointer;
+    }
+
+    .list-row + .list-row {
+      border-top: 1px solid var(--hairline);
+    }
+
+    .list-row-title {
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .list-row-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .switch-pill {
+      width: 40px;
+      height: 22px;
+      border-radius: 999px;
+      background: var(--outline);
+      padding: 2px;
+      display: flex;
+      align-items: center;
+      transition: background 0.18s ease;
+      flex-shrink: 0;
+    }
+
+    .switch-pill.on {
+      background: var(--primary);
+      justify-content: flex-end;
+    }
+
+    .switch-knob {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #ffffff;
+    }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      height: 62px;
+      background: var(--surface);
+      border-top: 1px solid var(--hairline);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      flex-shrink: 0;
+    }
+
+    .nav-tab {
+      border: none;
+      background: none;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .nav-tab .nav-pill {
+      padding: 3px 14px;
+      border-radius: 999px;
+      font-size: 15px;
+    }
+
+    .nav-tab.active {
+      color: var(--primary);
+    }
+
+    .nav-tab.active .nav-pill {
+      background: var(--primary-soft);
+    }
+
+    /* Interactive HindiMate Keyboard Drawer */
+    .ime-drawer {
+      background: var(--kb-bg);
+      border-top: 1px solid var(--hairline);
+      flex-shrink: 0;
+      display: none;
+      flex-direction: column;
+      user-select: none;
+    }
+
+    .ime-drawer.open {
+      display: flex;
+    }
+
+    .ime-strip {
+      background: var(--surface);
+      padding: 6px 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .ime-sugg {
+      border: 1px solid var(--outline);
+      background: var(--surface);
+      color: var(--ink);
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 13px;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .ime-sugg.primary {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      font-weight: 700;
+    }
+
+    .ime-lang-pill {
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      padding: 4px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .ime-close {
+      margin-left: auto;
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 2px 6px;
+    }
+
+    .ime-rows {
+      padding: 6px 4px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .ime-row {
+      display: flex;
+      gap: 4px;
+      justify-content: center;
+    }
+
+    .ime-key {
+      flex: 1;
+      height: 36px;
+      border: none;
+      border-radius: 6px;
+      background: var(--kb-key);
+      color: var(--ink);
+      font-size: 14px;
+      font-weight: 500;
+      box-shadow: 0 2px 0 var(--kb-shadow);
+      cursor: pointer;
+      position: relative;
+      transition: transform 0.05s ease;
+    }
+
+    .ime-key:active {
+      transform: translateY(1px);
+      background: var(--primary-soft);
+    }
+
+    .ime-key.func {
+      background: var(--kb-func);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .ime-key.enter {
+      background: var(--primary);
+      color: #ffffff;
+      font-weight: 700;
+    }
+
+    /* Setup stepper & mockups */
+    .stepper {
+      display: flex;
+      align-items: center;
+      margin-top: 12px;
+      font-size: 11.5px;
+      font-weight: 600;
+      position: relative;
+      z-index: 2;
+    }
+
+    .step-dot {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: 700;
+      margin-right: 5px;
+    }
+
+    .step-dot.active {
+      background: #ffffff;
+      color: #0f163e;
+    }
+
+    .step-dot.done {
+      background: #0d9488;
+      color: #ffffff;
+    }
+
+    .step-line {
+      flex: 1;
+      height: 2px;
+      background: rgba(255, 255, 255, 0.25);
+      margin: 0 6px;
+    }
+
+    .mockup-box {
+      background: var(--surface-variant);
+      border: 1px solid var(--hairline);
+      border-radius: 8px;
+      padding: 10px;
+      margin-top: 10px;
+    }
+
+    .mockup-highlight {
+      background: var(--surface);
+      border: 1.5px solid var(--primary);
+      border-radius: 6px;
+      padding: 8px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 6px;
+    }
+
+    .output-card {
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      border-radius: 10px;
+      padding: 14px;
+      margin-top: 12px;
+    }
+
+    .output-accent {
+      border-left: 4px solid var(--primary);
+      padding-left: 10px;
+    }
+  </style>
+</head>
+<body>
+  <!-- Studio Controls Panel -->
+  <aside class="studio-panel">
+    <div class="brand-pill">Interactive Prototype • v1.2.2</div>
+    <h1>HindiMate Android</h1>
+    <p class="lead">
+      Explore the editorial White + Midnight Navy UI, test live Hinglish → Hindi transliteration with the on-screen HindiMate Keyboard, or simulate WhatsApp notification translation &amp; chat filtering.
+    </p>
+
+    <div class="panel-section">
+      <span class="panel-label">Jump to Screen</span>
+      <div class="quick-jumps" id="jump-buttons">
+        <button class="jump-btn" onclick="go('onboarding')">1. Onboarding</button>
+        <button class="jump-btn" onclick="go('keyboard_setup')">2. Keyboard Setup</button>
+        <button class="jump-btn active" onclick="go('home')">3. Dashboard</button>
+        <button class="jump-btn" onclick="go('transliteration')">4. Hinglish → Hindi</button>
+        <button class="jump-btn" onclick="go('translation')">5. Translate</button>
+        <button class="jump-btn" onclick="go('notifications')">6. WhatsApp Filter</button>
+        <button class="jump-btn" onclick="go('history')">7. History</button>
+        <button class="jump-btn" onclick="go('settings')">8. Settings</button>
+      </div>
+    </div>
+
+    <div class="panel-section">
+      <span class="panel-label">Simulate Incoming WhatsApp Notification</span>
+      <input id="sim-sender" class="text-input" style="margin-bottom:6px;padding:8px 10px;font-size:12.5px;" value="Office Team (Rahul)" placeholder="Sender or Group name" />
+      <input id="sim-msg" class="text-input" style="padding:8px 10px;font-size:12.5px;" value="I will reach home by 7 PM." placeholder="English WhatsApp message" />
+      <div class="sim-row">
+        <button class="sim-btn" onclick="simulateWhatsApp()">Send Test Notification</button>
+        <button class="sim-btn secondary" onclick="toggleTheme()">Toggle Dark</button>
+      </div>
+      <div id="sim-status" style="font-size:11.5px;color:#667085;margin-top:8px;"></div>
+    </div>
+
+    <div class="panel-section">
+      <span class="panel-label">Try Hinglish Typing</span>
+      <p style="font-size:12px;color:#667085;line-height:1.45;">
+        Open <strong>Keyboard Setup</strong> or <strong>Hinglish → Hindi</strong>, tap any input box, and type words like <code>namaste</code>, <code>kaise ho</code>, <code>mujhe ghar jana hai</code>, or <code>dhanyawad</code>.
+      </p>
+    </div>
+  </aside>
+
+  <!-- Mobile Device Mockup -->
+  <main class="phone-shell">
+    <div class="phone-screen">
+      <div id="status-bar" class="status-bar on-light">
+        <span>12:59</span>
+        <span>5G • 98%</span>
+      </div>
+
+      <!-- Simulated Notification Shade Banner -->
+      <div id="shade-toast" class="shade-toast">
+        <div id="shade-title" class="shade-toast-title">WhatsApp • Rahul (Hindi)</div>
+        <div id="shade-body" class="shade-toast-body">मैं शाम 7 बजे तक घर पहुँच जाऊँगा।</div>
+        <div id="shade-orig" class="shade-toast-orig">Original: I will reach home by 7 PM.</div>
+      </div>
+
+      <div id="viewport" class="screen-viewport"></div>
+
+      <!-- Interactive HindiMate Keyboard Drawer -->
+      <div id="ime-drawer" class="ime-drawer">
+        <div class="ime-strip">
+          <button id="ime-lang-btn" class="ime-lang-pill" onclick="toggleImeScript()">हिं • Hinglish</button>
+          <div id="ime-suggestions" style="display:flex;gap:6px;overflow-x:auto;"></div>
+          <button class="ime-close" onclick="closeIme()">Hide ▼</button>
+        </div>
+        <div class="ime-rows">
+          <div class="ime-row" id="ime-row-1"></div>
+          <div class="ime-row" id="ime-row-2" style="padding:0 14px;"></div>
+          <div class="ime-row" id="ime-row-3"></div>
+          <div class="ime-row">
+            <button class="ime-key func" style="flex:1.4;" onclick="imePress('?123')">?123</button>
+            <button class="ime-key" style="flex:1;" onclick="imePress(',')">,</button>
+            <button class="ime-key" style="flex:4;" onclick="imeSpace()">HindiMate</button>
+            <button class="ime-key" style="flex:1;" onclick="imePress('.')">.</button>
+            <button class="ime-key enter" style="flex:1.5;" onclick="imeEnter()">↵</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Navigation -->
+      <nav id="bottom-nav" class="bottom-nav">
+        <button class="nav-tab active" data-tab="home" onclick="go('home')">
+          <span class="nav-pill">⌂</span><span>Home</span>
+        </button>
+        <button class="nav-tab" data-tab="transliteration" onclick="go('transliteration')">
+          <span class="nav-pill">⌨</span><span>Hinglish</span>
+        </button>
+        <button class="nav-tab" data-tab="translation" onclick="go('translation')">
+          <span class="nav-pill">अA</span><span>Translate</span>
+        </button>
+        <button class="nav-tab" data-tab="settings" onclick="go('settings')">
+          <span class="nav-pill">⚙</span><span>Settings</span>
+        </button>
+      </nav>
+    </div>
+  </main>
+
+  <script>
+    const DICT = {
+      namaste: ["नमस्ते", "नमस्‍ते"],
+      kaise: ["कैसे", "कैसी"],
+      ho: ["हो", "हों"],
+      aap: ["आप", "अप"],
+      mujhe: ["मुझे", "मुझको"],
+      ghar: ["घर", "घर पर"],
+      jana: ["जाना", "जाने"],
+      jaana: ["जाना", "जाने"],
+      hai: ["है", "हैं"],
+      hain: ["हैं", "है"],
+      kal: ["कल", "काल"],
+      milte: ["मिलते", "मिलेंगे"],
+      kya: ["क्या", "किया"],
+      kar: ["कर", "कार"],
+      rahe: ["रहे", "रहा"],
+      raha: ["रहा", "रही"],
+      main: ["मैं", "में"],
+      mein: ["में", "मैं"],
+      hoon: ["हूँ", "हुं"],
+      office: ["ऑफिस", "office"],
+      dhanyawad: ["धन्यवाद", "धन्यवाद्"],
+      shubh: ["शुभ", "शुभा"],
+      ratri: ["रात्रि", "रात"],
+      thik: ["ठीक", "थिक"],
+      theek: ["ठीक", "ठीक है"],
+      bhai: ["भाई", "भाईसाहब"],
+      acha: ["अच्छा", "अच्छे"],
+      accha: ["अच्छा", "अच्छी"],
+      please: ["please", "प्लीज़"],
+      call: ["call", "कॉल"],
+      me: ["me", "मी"],
+      later: ["later", "लेटर"]
+    };
+
+    const TRANSLATIONS = {
+      "i will reach home by 7 pm.": "मैं शाम 7 बजे तक घर पहुँच जाऊँगा।",
+      "please call me when you are free.": "जब आप खाली हों तो कृपया मुझे कॉल करें।",
+      "meeting moved to 4 pm": "मीटिंग शाम 4 बजे कर दी गई है।",
+      "good morning, how are you?": "सुप्रभात, आप कैसे हैं?",
+      "मैं शाम 7 बजे तक घर पहुँच जाऊँगा।": "I will reach home by 7 PM."
+    };
+
+    const state = {
+      route: "home",
+      dark: false,
+      kbEnabled: false,
+      kbDefault: false,
+      sandboxText: "",
+      hinglishInput: "aap kaise ho",
+      hinglishMode: "hi",
+      translateInput: "I will reach home by 7 PM.",
+      translateOutput: "मैं शाम 7 बजे तक घर पहुँच जाऊँगा।",
+      translateSwapped: false,
+      notifAccess: true,
+      notifEnabled: true,
+      notifShade: true,
+      filterMode: "ONLY_SELECTED", // ALL | ONLY_SELECTED | EXCLUDE_SELECTED
+      filterTerms: ["Office Team", "Priya", "9876543210"],
+      recentSenders: ["Office Team (Rahul)", "Priya", "+91 98765 43210", "College Spam"],
+      liveNotifs: [
+        {
+          app: "WhatsApp",
+          sender: "Office Team (Rahul)",
+          orig: "Meeting moved to 4 PM",
+          hi: "मीटिंग शाम 4 बजे कर दी गई है।"
+        }
+      ],
+      history: [
+        { id: 1, pair: "English → Hindi", src: "I will reach home by 7 PM.", out: "मैं शाम 7 बजे तक घर पहुँच जाऊँगा।" },
+        { id: 2, pair: "English → Hindi", src: "Please call me when you are free.", out: "जब आप खाली हों तो कृपया मुझे कॉल करें।" }
+      ],
+      historyEnabled: true,
+      imeOpen: false,
+      imeTargetId: null,
+      imeComposing: "",
+      imeScript: "hi",
+      showNumberRow: false,
+      kbHeight: "Normal"
+    };
+
+    const NAVY_ROUTES = new Set([
+      "onboarding",
+      "keyboard_setup",
+      "transliteration",
+      "translation",
+      "notifications",
+      "history",
+      "privacy"
+    ]);
+
+    const TOP_TABS = new Set(["home", "transliteration", "translation", "settings"]);
+
+    function transliterateSentence(text) {
+      if (!text.trim()) return "";
+      return text
+        .split(/(\s+)/)
+        .map((tok) => {
+          const clean = tok.toLowerCase().replace(/[.,!?]/g, "");
+          const punct = tok.slice(clean.length);
+          if (DICT[clean]) return DICT[clean][0] + punct;
+          return tok;
+        })
+        .join("");
+    }
+
+    function getWordCandidates(word) {
+      const clean = word.trim().toLowerCase();
+      if (!clean) return [];
+      if (DICT[clean]) return DICT[clean];
+      return [clean];
+    }
+
+    function go(route) {
+      state.route = route;
+      closeIme();
+      render();
+      document.getElementById("viewport").scrollTop = 0;
+    }
+
+    function toggleTheme() {
+      state.dark = !state.dark;
+      document.body.classList.toggle("dark", state.dark);
+      render();
+    }
+
+    function matchesFilter(sender) {
+      if (state.filterMode === "ALL") return true;
+      const lowerSender = sender.toLowerCase();
+      const digitsSender = sender.replace(/\D/g, "");
+      const hit = state.filterTerms.some((term) => {
+        const lt = term.toLowerCase().trim();
+        const dt = term.replace(/\D/g, "");
+        return (lt && lowerSender.includes(lt)) || (dt.length >= 5 && digitsSender.includes(dt));
+      });
+      if (state.filterMode === "ONLY_SELECTED") return state.filterTerms.length > 0 && hit;
+      return !hit;
+    }
+
+    function simulateWhatsApp() {
+      const sender = document.getElementById("sim-sender").value.trim() || "WhatsApp Contact";
+      const msg = document.getElementById("sim-msg").value.trim() || "Hello!";
+      const statusEl = document.getElementById("sim-status");
+
+      if (!state.recentSenders.includes(sender)) {
+        state.recentSenders.unshift(sender);
+      }
+      if (!state.notifAccess || !state.notifEnabled) {
+        statusEl.textContent = "Ignored: Notification Translation or Android access is paused.";
+        return;
+      }
+      if (!matchesFilter(sender)) {
+        statusEl.textContent = `Filtered out by "${state.filterMode}" rule for "${sender}".`;
+        if (state.route === "notifications") render();
+        return;
+      }
+
+      const hi = TRANSLATIONS[msg.toLowerCase()] || `हिंदी अनुवाद: ${transliterateSentence(msg) || msg}`;
+      state.liveNotifs.unshift({ app: "WhatsApp", sender, orig: msg, hi });
+      state.liveNotifs = state.liveNotifs.slice(0, 6);
+      statusEl.textContent = `Translated "${sender}" → "${hi}"`;
+
+      if (state.notifShade) {
+        document.getElementById("shade-title").textContent = `WhatsApp • ${sender} (Hindi)`;
+        document.getElementById("shade-body").textContent = hi;
+        document.getElementById("shade-orig").textContent = `Original: ${msg}`;
+        const toast = document.getElementById("shade-toast");
+        toast.classList.add("show");
+        clearTimeout(window.__shadeTimer);
+        window.__shadeTimer = setTimeout(() => toast.classList.remove("show"), 3600);
+      }
+      if (state.route === "notifications") render();
+    }
+
+    function render() {
+      const isNavy = NAVY_ROUTES.has(state.route);
+      const sb = document.getElementById("status-bar");
+      sb.className = "status-bar " + (isNavy ? "on-navy" : "on-light");
+
+      const nav = document.getElementById("bottom-nav");
+      nav.style.display = TOP_TABS.has(state.route) ? "grid" : "none";
+      nav.querySelectorAll(".nav-tab").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.tab === state.route);
+      });
+
+      document.querySelectorAll("#jump-buttons .jump-btn").forEach((b) => {
+        b.classList.toggle("active", b.getAttribute("onclick").includes(`'${state.route}'`));
+      });
+
+      const vp = document.getElementById("viewport");
+      if (state.route === "onboarding") vp.innerHTML = renderOnboarding();
+      else if (state.route === "keyboard_setup") vp.innerHTML = renderKeyboardSetup();
+      else if (state.route === "home") vp.innerHTML = renderHome();
+      else if (state.route === "transliteration") vp.innerHTML = renderTransliteration();
+      else if (state.route === "translation") vp.innerHTML = renderTranslation();
+      else if (state.route === "notifications") vp.innerHTML = renderNotifications();
+      else if (state.route === "history") vp.innerHTML = renderHistory();
+      else if (state.route === "settings") vp.innerHTML = renderSettings();
+      else if (state.route === "privacy") vp.innerHTML = renderPrivacy();
+    }
+
+    function renderNavyHeader(title, subtitle, showBack, extraHtml = "") {
+      return `
+        <div class="navy-header">
+          <div class="bars-backdrop">
+            <span style="height:36px"></span>
+            <span style="height:56px"></span>
+            <span style="height:78px"></span>
+            <span style="height:60px"></span>
+            <span style="height:98px"></span>
+          </div>
+          <div class="navy-header-top">
+            ${showBack ? `<button class="back-btn" onclick="go('home')">←</button>` : ""}
+            <div>
+              <div class="navy-title">${title}</div>
+              ${subtitle ? `<div class="navy-subtitle">${subtitle}</div>` : ""}
+            </div>
+          </div>
+          ${extraHtml}
+        </div>
+      `;
+    }
+
+    function renderOnboarding() {
+      return `
+        ${renderNavyHeader(
+          "Type naturally.",
+          "Communicate in your language • नमस्ते HindiMate",
+          false,
+          `
+            <div style="margin-top:14px;background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.2);border-radius:10px;padding:12px;position:relative;z-index:2;">
+              <div style="font-size:10px;font-weight:700;letter-spacing:0.7px;color:#d6dfff;margin-bottom:8px;">HOW IT WORKS IN WHATSAPP</div>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <div style="flex:1;background:#fff;color:#0e1328;padding:8px 10px;border-radius:6px;">
+                  <div style="font-size:10px;color:#667085;">You type</div>
+                  <div style="font-size:13.5px;font-weight:700;">aap kaise ho</div>
+                </div>
+                <span style="font-weight:700;">→</span>
+                <div style="flex:1;background:#2b4eff;color:#fff;padding:8px 10px;border-radius:6px;">
+                  <div style="font-size:10px;color:#d6dfff;">Tap Hindi pill</div>
+                  <div style="font-size:13.5px;font-weight:700;">आप कैसे हो</div>
+                </div>
+              </div>
+            </div>
+          `
+        )}
+        <div class="content-pad">
+          <div class="section-header"><span class="section-title">Quick 2-Minute Setup</span></div>
+          <div class="card">
+            <div class="list-row">
+              <div class="cobalt-badge"><span>01</span><small>ENABLE</small></div>
+              <div>
+                <div class="list-row-title">Turn on HindiMate in Android Settings</div>
+                <div class="list-row-sub">Allow HindiMate as an on-screen keyboard.</div>
+              </div>
+            </div>
+            <div class="list-row">
+              <div class="cobalt-badge"><span>02</span><small>SELECT</small></div>
+              <div>
+                <div class="list-row-title">Switch active keyboard to HindiMate</div>
+                <div class="list-row-sub">Pick HindiMate from the input method popup.</div>
+              </div>
+            </div>
+            <div class="list-row">
+              <div class="cobalt-badge"><span>03</span><small>TYPE</small></div>
+              <div>
+                <div class="list-row-title">Chat &amp; translate privately offline</div>
+                <div class="list-row-sub">Zero keystroke logging across WhatsApp &amp; SMS.</div>
+              </div>
+            </div>
+          </div>
+          <div style="margin-top:16px;display:flex;flex-direction:column;gap:8px;">
+            <button class="btn-primary" onclick="go('keyboard_setup')">Set up HindiMate Keyboard</button>
+            <button class="btn-secondary" onclick="go('home')">Explore App First</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderKeyboardSetup() {
+      const allReady = state.kbEnabled && state.kbDefault;
+      return `
+        ${renderNavyHeader(
+          "Keyboard Setup",
+          allReady ? "All set! Try typing Hinglish below." : state.kbEnabled ? "Step 2 of 2: Select HindiMate as default" : "Step 1 of 2: Enable HindiMate in Settings",
+          true,
+          `
+            <div class="stepper">
+              <span class="step-dot ${state.kbEnabled ? "done" : "active"}">${state.kbEnabled ? "✓" : "1"}</span>Enable
+              <span class="step-line"></span>
+              <span class="step-dot ${state.kbDefault ? "done" : state.kbEnabled ? "active" : ""}">${state.kbDefault ? "✓" : "2"}</span>Set Default
+              <span class="step-line"></span>
+              <span class="step-dot ${allReady ? "done" : ""}">${allReady ? "✓" : "3"}</span>Ready
+            </div>
+          `
+        )}
+        <div class="content-pad">
+          ${allReady ? `
+            <div class="card pad done-step" style="background:var(--teal-soft);margin-bottom:12px;">
+              <div style="font-size:14px;font-weight:700;color:var(--teal-ink);">HindiMate Keyboard is Ready! 🎉</div>
+              <div style="font-size:12px;color:var(--teal-ink);margin-top:2px;">Tap the test box below to try live Hinglish typing.</div>
+            </div>
+          ` : ""}
+
+          <div class="card pad ${!state.kbEnabled ? "active-step" : "done-step"}">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <div style="display:flex;gap:10px;align-items:center;">
+                <div class="cobalt-badge ${state.kbEnabled ? "teal" : ""}">
+                  ${state.kbEnabled ? "✓" : "<span>01</span><small>STEP</small>"}
+                </div>
+                <div class="list-row-title">Enable HindiMate Keyboard</div>
+              </div>
+              <span style="font-size:10px;font-weight:700;padding:4px 8px;border-radius:4px;background:${state.kbEnabled ? "var(--teal-soft)" : "var(--primary)"};color:${state.kbEnabled ? "var(--teal)" : "#fff"};">
+                ${state.kbEnabled ? "DONE" : "DO THIS NOW"}
+              </span>
+            </div>
+            <div class="mockup-box">
+              <div style="font-size:10px;font-weight:700;color:var(--primary);">WHAT TO TAP IN ANDROID SETTINGS</div>
+              <div class="mockup-highlight">
+                <div>
+                  <div style="font-size:13px;font-weight:700;">HindiMate Keyboard</div>
+                  <div style="font-size:11px;color:var(--primary);">${state.kbEnabled ? "Switch is ON ✓" : "Turn this switch ON, then return"}</div>
+                </div>
+                <div class="switch-pill ${state.kbEnabled ? "on" : ""}"><div class="switch-knob"></div></div>
+              </div>
+            </div>
+            <div style="margin-top:12px;">
+              <button class="${!state.kbEnabled ? "btn-primary" : "btn-secondary"}" onclick="state.kbEnabled=true;render();">
+                ${state.kbEnabled ? "Enabled in Settings ✓" : "Simulate Enabling in Settings"}
+              </button>
+            </div>
+          </div>
+
+          <div class="card pad ${state.kbEnabled && !state.kbDefault ? "active-step" : state.kbDefault ? "done-step" : ""}" style="margin-top:12px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <div style="display:flex;gap:10px;align-items:center;">
+                <div class="cobalt-badge ${state.kbDefault ? "teal" : "soft"}">
+                  ${state.kbDefault ? "✓" : "<span>02</span><small>STEP</small>"}
+                </div>
+                <div class="list-row-title">Select HindiMate as Default</div>
+              </div>
+              <span style="font-size:10px;font-weight:700;padding:4px 8px;border-radius:4px;background:${state.kbDefault ? "var(--teal-soft)" : state.kbEnabled ? "var(--primary)" : "var(--surface-variant)"};color:${state.kbDefault ? "var(--teal)" : state.kbEnabled ? "#fff" : "var(--muted)"};">
+                ${state.kbDefault ? "DONE" : state.kbEnabled ? "DO THIS NOW" : "NEXT"}
+              </span>
+            </div>
+            <div class="mockup-box">
+              <div style="font-size:10px;font-weight:700;color:var(--primary);">WHAT TO PICK IN POPUP DIALOG</div>
+              <div class="mockup-highlight">
+                <div>
+                  <div style="font-size:13px;font-weight:700;">◉ HindiMate Keyboard</div>
+                  <div style="font-size:11px;color:var(--primary);">${state.kbDefault ? "Active default keyboard ✓" : "Tap HindiMate in the list"}</div>
+                </div>
+              </div>
+            </div>
+            <div style="margin-top:12px;">
+              <button class="${state.kbEnabled && !state.kbDefault ? "btn-primary" : "btn-secondary"}" onclick="state.kbEnabled=true;state.kbDefault=true;render();">
+                ${state.kbDefault ? "Active Default ✓" : "Simulate Selecting Default"}
+              </button>
+            </div>
+          </div>
+
+          <div class="section-header"><span class="section-title">Step 3 • Test Your Keyboard Here</span></div>
+          <textarea id="sandbox-field" class="text-input" rows="2" placeholder="Tap here to open the live HindiMate Keyboard..." onfocus="openIme('sandbox-field')" oninput="state.sandboxText=this.value">${state.sandboxText}</textarea>
+        </div>
+      `;
+    }
+
+    function renderHome() {
+      return `
+        <div class="content-pad">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div>
+              <div style="font-size:13px;font-weight:600;color:var(--primary);">Namaste 🙏</div>
+              <div style="font-size:26px;font-weight:700;letter-spacing:-0.5px;">Dashboard</div>
+            </div>
+            <button onclick="go('settings')" style="width:40px;height:40px;border-radius:50%;border:none;background:var(--primary-soft);color:var(--primary);font-size:18px;cursor:pointer;">⚙</button>
+          </div>
+
+          <div class="kpi-strip" style="margin-top:14px;">
+            <div>
+              <div class="kpi-val accent">${state.kbDefault ? "Active" : state.kbEnabled ? "Ready" : "Setup"}</div>
+              <div class="kpi-lbl">keyboard<br/>status</div>
+            </div>
+            <div class="kpi-divider"></div>
+            <div>
+              <div class="kpi-val">100%</div>
+              <div class="kpi-lbl">offline<br/>Hinglish</div>
+            </div>
+            <div class="kpi-divider"></div>
+            <div>
+              <div class="kpi-val">${state.history.length}</div>
+              <div class="kpi-lbl">saved<br/>phrases</div>
+            </div>
+          </div>
+
+          <div class="list-row" style="padding:12px 2px;" onclick="go('keyboard_setup')">
+            <div class="cobalt-badge ${state.kbDefault ? "teal" : ""}">
+              ${state.kbDefault ? "✓" : `<span>${state.kbEnabled ? "02" : "01"}</span><small>STEP</small>`}
+            </div>
+            <div style="flex:1;">
+              <div class="list-row-title">${state.kbDefault ? "HindiMate Keyboard is Active" : "Set up HindiMate Keyboard"}</div>
+              <div class="list-row-sub">${state.kbDefault ? "Ready in WhatsApp, Telegram &amp; SMS" : "2 quick steps to type Hinglish anywhere"}</div>
+            </div>
+            <span style="color:var(--primary);font-weight:700;">›</span>
+          </div>
+
+          <div class="section-header"><span class="section-title">Primary Workspace</span></div>
+          <div class="hero-card" onclick="go('transliteration')">
+            <div class="bars-backdrop">
+              <span style="height:36px"></span>
+              <span style="height:56px"></span>
+              <span style="height:78px"></span>
+              <span style="height:60px"></span>
+              <span style="height:98px"></span>
+            </div>
+            <div class="hero-eyebrow">Offline Transliteration</div>
+            <div class="hero-title">Hinglish → Hindi</div>
+            <div class="hero-desc">Convert "namaste" or mixed sentences into Devanagari with zero latency.</div>
+            <div class="hero-footer">
+              <span class="hero-tag">नमस्ते • 100% ON-DEVICE</span>
+              <button class="hero-start-btn">START</button>
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;">
+            <div class="card pad" style="cursor:pointer;" onclick="go('translation')">
+              <div class="cobalt-badge soft" style="width:36px;height:36px;">अA</div>
+              <div class="list-row-title" style="margin-top:10px;">Translate</div>
+              <div class="list-row-sub">English ↔ Hindi</div>
+            </div>
+            <div class="card pad" style="cursor:pointer;" onclick="go('notifications')">
+              <div class="cobalt-badge soft" style="width:36px;height:36px;">🔔</div>
+              <div class="list-row-title" style="margin-top:10px;">WhatsApp Filter</div>
+              <div class="list-row-sub">Opt-in preview</div>
+            </div>
+          </div>
+
+          <div class="section-header">
+            <span class="section-title">Recent Translations</span>
+            <button class="section-link" onclick="go('history')">View All</button>
+          </div>
+          <div class="card">
+            ${state.history.map((h) => `
+              <div class="list-row" onclick="go('history')">
+                <div style="background:var(--primary-soft);color:var(--primary);padding:4px 6px;border-radius:4px;font-size:10px;font-weight:700;">EN→HI</div>
+                <div style="flex:1;min-width:0;">
+                  <div class="list-row-sub">${h.src}</div>
+                  <div class="list-row-title" style="margin-top:2px;">${h.out}</div>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+
+          <div class="section-header"><span class="section-title">Preferences &amp; Trust</span></div>
+          <div class="card">
+            <div class="list-row" onclick="go('settings')">
+              <div class="cobalt-badge soft" style="width:34px;height:34px;">⚙</div>
+              <div style="flex:1;">
+                <div class="list-row-title">Keyboard &amp; Language Settings</div>
+                <div class="list-row-sub">Number row, key height &amp; theme</div>
+              </div>
+              <span>›</span>
+            </div>
+            <div class="list-row" onclick="go('privacy')">
+              <div class="cobalt-badge soft" style="width:34px;height:34px;">🛡</div>
+              <div style="flex:1;">
+                <div class="list-row-title">Privacy &amp; Data Safety</div>
+                <div class="list-row-sub">Zero keystroke logging • On-device first</div>
+              </div>
+              <span>›</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderTransliteration() {
+      const converted = state.hinglishMode === "hi" ? transliterateSentence(state.hinglishInput) : state.hinglishInput;
+      return `
+        ${renderNavyHeader(
+          "Hinglish → Hindi",
+          "Offline Devanagari transliteration",
+          false,
+          `
+            <div class="chip-wrap" style="margin-top:10px;position:relative;z-index:2;">
+              <button class="chip on-navy ${state.hinglishMode === "hi" ? "selected" : ""}" onclick="state.hinglishMode='hi';render();">Hindi (Devanagari)</button>
+              <button class="chip on-navy ${state.hinglishMode === "en" ? "selected" : ""}" onclick="state.hinglishMode='en';render();">English</button>
+            </div>
+          `
+        )}
+        <div class="content-pad">
+          <textarea id="hinglish-field" class="text-input" rows="3" placeholder="Example: namaste, aap kaise ho" onfocus="openIme('hinglish-field')" oninput="onHinglishLiveInput(this.value)">${state.hinglishInput}</textarea>
+          <div class="btn-row">
+            <button class="btn-primary" onclick="render()">Convert</button>
+            <button class="btn-secondary" onclick="state.hinglishInput='';render();">Clear</button>
+          </div>
+
+          <div class="section-header"><span class="section-title">Quick Samples</span></div>
+          <div class="chip-wrap">
+            ${["namaste", "aap kaise ho", "mujhe ghar jana hai", "Main office ja raha hoon, please call me later."].map((s) => `
+              <button class="chip" onclick="state.hinglishInput='${s}';render();">${s}</button>
+            `).join("")}
+          </div>
+
+          <div class="output-card" style="display:${converted ? "block" : "none"};" id="hinglish-out-card">
+            <div class="output-accent">
+              <div style="font-size:11.5px;font-weight:700;color:var(--primary);">Hindi Output (Offline)</div>
+              <div id="hinglish-out" style="font-size:19px;font-weight:600;margin-top:4px;">${converted}</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderTranslation() {
+      const src = state.translateSwapped ? "Hindi" : "Auto-detect";
+      const tgt = state.translateSwapped ? "English" : "Hindi";
+      return `
+        ${renderNavyHeader(
+          "Translate",
+          "On-device English ↔ Hindi",
+          false,
+          `
+            <div style="margin-top:10px;background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.18);border-radius:8px;padding:6px;display:flex;align-items:center;gap:8px;position:relative;z-index:2;">
+              <div style="flex:1;text-align:center;background:rgba(255,255,255,0.14);padding:8px;border-radius:6px;font-size:13px;font-weight:600;">${src}</div>
+              <button onclick="swapTranslation()" style="width:36px;height:36px;border:none;border-radius:8px;background:#fff;color:#0f163e;font-weight:700;cursor:pointer;">⇄</button>
+              <div style="flex:1;text-align:center;background:rgba(255,255,255,0.14);padding:8px;border-radius:6px;font-size:13px;font-weight:600;">${tgt}</div>
+            </div>
+          `
+        )}
+        <div class="content-pad">
+          <textarea id="translate-field" class="text-input" rows="3" oninput="state.translateInput=this.value;">${state.translateInput}</textarea>
+          <div class="btn-row">
+            <button class="btn-primary" onclick="runTranslation()">Translate</button>
+            <button class="btn-secondary" onclick="state.translateInput='';state.translateOutput='';render();">Clear</button>
+          </div>
+          ${state.translateOutput ? `
+            <div class="output-card">
+              <div class="output-accent">
+                <div style="font-size:11.5px;font-weight:700;color:var(--primary);">${tgt} Translation</div>
+                <div style="font-size:18px;font-weight:600;margin-top:4px;">${state.translateOutput}</div>
+              </div>
+            </div>
+          ` : ""}
+          <div class="card pad" style="margin-top:14px;display:flex;align-items:center;gap:10px;">
+            <div class="cobalt-badge teal" style="width:34px;height:34px;">✓</div>
+            <div class="list-row-title" style="font-size:13.5px;">Offline English &amp; Hindi packs ready</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function onHinglishLiveInput(val) {
+      state.hinglishInput = val;
+      const outText = state.hinglishMode === "hi" ? transliterateSentence(val) : val;
+      const outEl = document.getElementById("hinglish-out");
+      const cardEl = document.getElementById("hinglish-out-card");
+      if (outEl && cardEl) {
+        outEl.textContent = outText;
+        cardEl.style.display = outText ? "block" : "none";
+      }
+    }
+
+    function swapTranslation() {
+      state.translateSwapped = !state.translateSwapped;
+      const oldOut = state.translateOutput;
+      state.translateOutput = state.translateInput;
+      state.translateInput = oldOut;
+      render();
+    }
+
+    function runTranslation() {
+      const txt = state.translateInput.trim();
+      if (!txt) return;
+      state.translateOutput = TRANSLATIONS[txt.toLowerCase()] || (state.translateSwapped ? "Translated English text preview" : `हिंदी अनुवाद: ${transliterateSentence(txt)}`);
+      render();
+    }
+
+    function renderNotifications() {
+      const modeDesc = state.filterMode === "ALL"
+        ? "Translate every non-Hindi message from selected apps"
+        : state.filterMode === "ONLY_SELECTED"
+          ? "Translate only chats, groups, or numbers matching your list"
+          : "Translate everything except muted chats, groups, or numbers";
+
+      const quickAdds = state.recentSenders.filter(
+        (r) => !state.filterTerms.some((t) => t.toLowerCase() === r.toLowerCase())
+      );
+
+      return `
+        ${renderNavyHeader("Notification Translation", "WhatsApp preview & chat/group filter", true)}
+        <div class="content-pad">
+          <div class="card">
+            <div class="list-row" onclick="state.notifAccess=!state.notifAccess;render();">
+              <div style="flex:1;">
+                <div class="list-row-title">Android Notification Access</div>
+                <div class="list-row-sub">${state.notifAccess ? "Granted • Rebind active" : "Tap to grant permission"}</div>
+              </div>
+              <div class="switch-pill ${state.notifAccess ? "on" : ""}"><div class="switch-knob"></div></div>
+            </div>
+            <div class="list-row" onclick="state.notifEnabled=!state.notifEnabled;render();">
+              <div style="flex:1;">
+                <div class="list-row-title">Enable Notification Translation</div>
+                <div class="list-row-sub">${state.notifEnabled ? "Active in RAM only" : "Paused"}</div>
+              </div>
+              <div class="switch-pill ${state.notifEnabled ? "on" : ""}"><div class="switch-knob"></div></div>
+            </div>
+            <div class="list-row" onclick="state.notifShade=!state.notifShade;render();">
+              <div style="flex:1;">
+                <div class="list-row-title">Show on Notification Shade</div>
+                <div class="list-row-sub">Silent Hindi notification with Copy action</div>
+              </div>
+              <div class="switch-pill ${state.notifShade ? "on" : ""}"><div class="switch-knob"></div></div>
+            </div>
+          </div>
+
+          <div class="section-header"><span class="section-title">Contact, Group &amp; Number Filter</span></div>
+          <div class="card pad">
+            <div class="chip-wrap">
+              ${[
+                ["ALL", "All Chats"],
+                ["ONLY_SELECTED", "Only Selected"],
+                ["EXCLUDE_SELECTED", "Mute Selected"]
+              ].map(([id, lbl]) => `
+                <button class="chip ${state.filterMode === id ? "selected" : ""}" onclick="state.filterMode='${id}';render();">${lbl}</button>
+              `).join("")}
+            </div>
+            <div style="font-size:12px;color:var(--muted);margin-top:8px;">${modeDesc}</div>
+
+            ${state.filterMode !== "ALL" ? `
+              <div style="display:flex;gap:8px;margin-top:12px;">
+                <input id="filter-term-input" class="text-input" style="padding:9px 11px;font-size:13px;" placeholder="Name, group, or +9198765..." />
+                <button class="btn-primary" style="width:auto;" onclick="addFilterTerm()">Add</button>
+              </div>
+              <div class="chip-wrap" style="margin-top:10px;">
+                ${state.filterTerms.map((t) => `
+                  <button class="chip" style="background:var(--primary-soft);color:var(--primary-soft-ink);" onclick="removeFilterTerm('${t.replace(/'/g, "\\'")}')">${t} ✕</button>
+                `).join("")}
+              </div>
+              ${quickAdds.length ? `
+                <div style="margin-top:12px;">
+                  <div class="section-title" style="margin-bottom:6px;">Tap to add recent chats</div>
+                  <div class="chip-wrap">
+                    ${quickAdds.map((q) => `
+                      <button class="chip" style="color:var(--ink);" onclick="quickAddTerm('${q.replace(/'/g, "\\'")}')">+ ${q}</button>
+                    `).join("")}
+                  </div>
+                </div>
+              ` : ""}
+            ` : ""}
+          </div>
+
+          <div class="section-header">
+            <span class="section-title">Live Memory-Only Translations</span>
+            <button class="section-link" onclick="state.liveNotifs=[];render();">Clear</button>
+          </div>
+          ${state.liveNotifs.length ? state.liveNotifs.map((n) => `
+            <div class="card pad" style="margin-bottom:8px;">
+              <span style="background:var(--primary-soft);color:var(--primary);padding:3px 7px;border-radius:4px;font-size:11px;font-weight:700;">${n.app} • ${n.sender}</span>
+              <div style="font-size:12.5px;color:var(--muted);margin-top:6px;">${n.orig}</div>
+              <div style="font-size:14.5px;font-weight:600;margin-top:2px;">${n.hi}</div>
+            </div>
+          `).join("") : `<div class="card pad" style="text-align:center;color:var(--muted);font-size:13px;">Use the left panel "Send Test Notification" to preview filtered WhatsApp translation.</div>`}
+        </div>
+      `;
+    }
+
+    function addFilterTerm() {
+      const el = document.getElementById("filter-term-input");
+      const v = el.value.trim();
+      if (v && !state.filterTerms.some((t) => t.toLowerCase() === v.toLowerCase())) {
+        state.filterTerms.push(v);
+      }
+      render();
+    }
+
+    function quickAddTerm(v) {
+      if (!state.filterTerms.some((t) => t.toLowerCase() === v.toLowerCase())) {
+        state.filterTerms.push(v);
+      }
+      render();
+    }
+
+    function removeFilterTerm(v) {
+      state.filterTerms = state.filterTerms.filter((t) => t !== v);
+      render();
+    }
+
+    function renderHistory() {
+      return `
+        ${renderNavyHeader(
+          "Translation History",
+          `${state.history.length} saved entries`,
+          true,
+          `<input class="text-input on-navy" style="margin-top:10px;position:relative;z-index:2;" placeholder="Search saved translations..." />`
+        )}
+        <div class="content-pad">
+          ${state.history.map((h) => `
+            <div class="card pad" style="margin-bottom:10px;">
+              <span style="background:var(--primary-soft);color:var(--primary);padding:3px 7px;border-radius:4px;font-size:10.5px;font-weight:700;">${h.pair}</span>
+              <div style="font-size:12.5px;color:var(--muted);margin-top:8px;">${h.src}</div>
+              <div style="font-size:15px;font-weight:600;margin-top:3px;">${h.out}</div>
+            </div>
+          `).join("")}
+        </div>
+      `;
+    }
+
+    function renderSettings() {
+      return `
+        <div class="content-pad">
+          <div style="font-size:26px;font-weight:700;letter-spacing:-0.5px;">Settings</div>
+          <div style="font-size:13px;color:var(--muted);">Keyboard ergonomics, script defaults &amp; privacy</div>
+
+          <div class="section-header"><span class="section-title">Appearance &amp; Theme</span></div>
+          <div class="card pad">
+            <div class="list-row-title" style="margin-bottom:8px;">App &amp; Keyboard Theme</div>
+            <div class="chip-wrap">
+              <button class="chip ${!state.dark ? "selected" : ""}" onclick="if(state.dark)toggleTheme()">Light</button>
+              <button class="chip ${state.dark ? "selected" : ""}" onclick="if(!state.dark)toggleTheme()">Dark</button>
+            </div>
+          </div>
+
+          <div class="section-header"><span class="section-title">Keyboard Behavior</span></div>
+          <div class="card">
+            <div class="list-row" onclick="state.showNumberRow=!state.showNumberRow;render();">
+              <div style="flex:1;">
+                <div class="list-row-title">Show Number Row</div>
+                <div class="list-row-sub">Always show 1–0 row above letters</div>
+              </div>
+              <div class="switch-pill ${state.showNumberRow ? "on" : ""}"><div class="switch-knob"></div></div>
+            </div>
+            <div class="card pad" style="border:none;border-top:1px solid var(--hairline);border-radius:0;">
+              <div class="list-row-title" style="margin-bottom:8px;">Keyboard Key Height</div>
+              <div class="chip-wrap">
+                ${["Compact", "Normal", "Tall"].map((h) => `
+                  <button class="chip ${state.kbHeight === h ? "selected" : ""}" onclick="state.kbHeight='${h}';render();">${h}</button>
+                `).join("")}
+              </div>
+            </div>
+          </div>
+
+          <div class="section-header"><span class="section-title">Setup, History &amp; Privacy</span></div>
+          <div class="card">
+            <div class="list-row" onclick="go('keyboard_setup')">
+              <div class="cobalt-badge soft" style="width:34px;height:34px;">⌨</div>
+              <div style="flex:1;"><div class="list-row-title">Keyboard Setup</div><div class="list-row-sub">Enable &amp; select HindiMate keyboard</div></div>
+              <span>›</span>
+            </div>
+            <div class="list-row" onclick="go('notifications')">
+              <div class="cobalt-badge soft" style="width:34px;height:34px;">🔔</div>
+              <div style="flex:1;"><div class="list-row-title">Notification Translation</div><div class="list-row-sub">WhatsApp filter &amp; live memory preview</div></div>
+              <span>›</span>
+            </div>
+            <div class="list-row" onclick="go('privacy')">
+              <div class="cobalt-badge soft" style="width:34px;height:34px;">🛡</div>
+              <div style="flex:1;"><div class="list-row-title">Privacy &amp; Security</div><div class="list-row-sub">How HindiMate protects your typing</div></div>
+              <span>›</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPrivacy() {
+      return `
+        ${renderNavyHeader("Privacy & Data Safety", "On-device first • Zero tracking", true)}
+        <div class="content-pad">
+          <div class="section-header"><span class="section-title">Privacy Guarantees</span></div>
+          <div class="card">
+            <div class="list-row">
+              <div class="cobalt-badge soft" style="width:34px;height:34px;">🛡</div>
+              <div>
+                <div class="list-row-title">Zero Raw Keystroke Logging</div>
+                <div class="list-row-sub">What you type on the keyboard is never stored or uploaded.</div>
+              </div>
+            </div>
+            <div class="list-row">
+              <div class="cobalt-badge soft" style="width:34px;height:34px;">🔒</div>
+              <div>
+                <div class="list-row-title">No Password Capture</div>
+                <div class="list-row-sub">Suggestions pause automatically on password/PIN fields.</div>
+              </div>
+            </div>
+            <div class="list-row">
+              <div class="cobalt-badge soft" style="width:34px;height:34px;">⚡</div>
+              <div>
+                <div class="list-row-title">No AccessibilityService</div>
+                <div class="list-row-sub">Uses opt-in NotificationListenerService in RAM only.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* Interactive HindiMate Keyboard Implementation */
+    const ROWS = [
+      ["q", "w", "e", "r", "t", "y", "u", "i", "o", "p"],
+      ["a", "s", "d", "f", "g", "h", "j", "k", "l"],
+      ["⇧", "z", "x", "c", "v", "b", "n", "m", "⌫"]
+    ];
+
+    function buildKeyboard() {
+      ROWS.forEach((row, idx) => {
+        const el = document.getElementById(`ime-row-${idx + 1}`);
+        el.innerHTML = row.map((k) => {
+          const isFunc = k === "⇧" || k === "⌫";
+          const fn = k === "⌫" ? "imeBackspace()" : k === "⇧" ? "" : `imePress('${k}')`;
+          return `<button class="ime-key ${isFunc ? "func" : ""}" onclick="${fn}">${k}</button>`;
+        }).join("");
+      });
+      renderImeSuggestions();
+    }
+
+    function openIme(targetId) {
+      state.imeTargetId = targetId;
+      state.imeOpen = true;
+      state.imeComposing = "";
+      document.getElementById("ime-drawer").classList.add("open");
+      renderImeSuggestions();
+      setTimeout(() => {
+        const el = document.getElementById(targetId);
+        if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+      }, 60);
+    }
+
+    function closeIme() {
+      state.imeOpen = false;
+      state.imeComposing = "";
+      document.getElementById("ime-drawer").classList.remove("open");
+    }
+
+    function toggleImeScript() {
+      state.imeScript = state.imeScript === "hi" ? "en" : "hi";
+      document.getElementById("ime-lang-btn").textContent = state.imeScript === "hi" ? "हिं • Hinglish" : "EN • English";
+      renderImeSuggestions();
+    }
+
+    function updateImeTarget(text) {
+      const el = document.getElementById(state.imeTargetId);
+      if (!el) return;
+      el.value = text;
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+
+    function imePress(ch) {
+      const el = document.getElementById(state.imeTargetId);
+      if (!el) return;
+      if (/[a-zA-Z]/.test(ch)) {
+        state.imeComposing += ch;
+        updateImeTarget(el.value + ch);
+      } else {
+        imeCommitTop();
+        updateImeTarget(el.value + ch);
+      }
+      renderImeSuggestions();
+    }
+
+    function imeSpace() {
+      const el = document.getElementById(state.imeTargetId);
+      if (!el) return;
+      imeCommitTop();
+      updateImeTarget(el.value + " ");
+      renderImeSuggestions();
+    }
+
+    function imeEnter() {
+      const el = document.getElementById(state.imeTargetId);
+      if (!el) return;
+      imeCommitTop();
+      updateImeTarget(el.value + "\n");
+      renderImeSuggestions();
+    }
+
+    function imeBackspace() {
+      const el = document.getElementById(state.imeTargetId);
+      if (!el || !el.value.length) return;
+      if (state.imeComposing.length > 0) state.imeComposing = state.imeComposing.slice(0, -1);
+      updateImeTarget(el.value.slice(0, -1));
+      renderImeSuggestions();
+    }
+
+    function imeCommitTop() {
+      if (state.imeScript !== "hi" || !state.imeComposing) {
+        state.imeComposing = "";
+        return;
+      }
+      const cands = getWordCandidates(state.imeComposing);
+      if (cands.length) replaceComposingWith(cands[0]);
+      state.imeComposing = "";
+    }
+
+    function replaceComposingWith(word) {
+      const el = document.getElementById(state.imeTargetId);
+      if (!el || !state.imeComposing) return;
+      const base = el.value.slice(0, el.value.length - state.imeComposing.length);
+      updateImeTarget(base + word);
+      state.imeComposing = "";
+      renderImeSuggestions();
+    }
+
+    function renderImeSuggestions() {
+      const container = document.getElementById("ime-suggestions");
+      if (state.imeScript !== "hi") {
+        container.innerHTML = `<span style="font-size:12px;color:var(--muted);">English typing mode</span>`;
+        return;
+      }
+      const cands = state.imeComposing ? getWordCandidates(state.imeComposing) : ["नमस्ते", "कैसे हो", "धन्यवाद"];
+      container.innerHTML = cands.map((c, idx) => `
+        <button class="ime-sugg ${idx === 0 ? "primary" : ""}" onclick="${state.imeComposing ? `replaceComposingWith('${c}')` : `quickInsertWord('${c}')`}">${c}</button>
+      `).join("");
+    }
+
+    function quickInsertWord(word) {
+      const el = document.getElementById(state.imeTargetId);
+      if (!el) return;
+      const prefix = el.value && !el.value.endsWith(" ") && !el.value.endsWith("\n") ? " " : "";
+      updateImeTarget(el.value + prefix + word + " ");
+    }
+
+    buildKeyboard();
+    render();
+  </script>
+</body>
+</html>

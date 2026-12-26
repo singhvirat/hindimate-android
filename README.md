@@ -9,6 +9,13 @@
   A privacy-first Android Hinglish-to-Hindi custom keyboard and on-device translation assistant.
 </p>
 
+## Interactive Web Prototype
+
+Explore the clickable mobile prototype of **HindiMate v1.2.2** (Onboarding, 2-Step Keyboard Setup, Dashboard, Hinglish Keyboard, Translation, and WhatsApp Notification Filter):
+
+- **File:** [`docs/index.html`](docs/index.html)
+- **Live URL (after enabling GitHub Pages from `main` / `/docs`):** `https://singhvirat.github.io/hindimate-android/`
+
 ---
 
 ## What HindiMate Does
