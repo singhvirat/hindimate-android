@@ -1,18 +1,79 @@
-# HindiMate (`hindimate-android`)
+<p align="center">
+  <img src="docs/assets/hindimate-github-banner.png" alt="HindiMate — Understand Any Language with Hindi" width="100%" />
+</p>
 
-**"Type naturally. Communicate in your language."**
+<h1 align="center">HindiMate</h1>
 
-Privacy-first Android Hinglish-to-Hindi keyboard and on-device translation assistant. Type naturally in Romanized Hindi and get instant Devanagari suggestions offline.
+<p align="center">
+  <strong>Type naturally. Communicate in your language.</strong><br/>
+  A privacy-first Android Hinglish-to-Hindi custom keyboard and on-device translation assistant.
+</p>
 
-## Key Capabilities
+---
 
-- **Offline Hinglish → Hindi Transliteration:** Type `namaste` or `aap kaise ho` and get instant Devanagari suggestions (`नमस्ते`, `आप कैसे हो`) while preserving English words in mixed sentences.
-- **Custom Android Keyboard (`InputMethodService`):** Use HindiMate inside WhatsApp, Telegram, Instagram, SMS, and any Android app with quick English/Hindi switching, numbers, symbols, and suggestion selection.
-- **On-Device English ↔ Hindi Translation:** Translate messages without sending your data to external servers.
-- **Share-to-Translate:** Share messages directly from WhatsApp into HindiMate for instant translation.
-- **Privacy by Design:** Never captures passwords, never logs raw keystrokes, and keeps translation history strictly optional and user-deletable.
+## What HindiMate Does
 
-## Documentation
+Many Indian smartphone users think and chat in Hindi every day using English letters (Hinglish)—for example, typing `namaste`, `aap kaise ho`, or `mujhe ghar jana hai` in WhatsApp, Telegram, Instagram, or SMS.
+
+**HindiMate** turns that natural typing flow into proper Hindi (**Devanagari**) without switching apps or sending keystrokes to the cloud:
+
+1. **Offline Hinglish → Hindi Keyboard (`InputMethodService`)**
+   - Type `namaste` in WhatsApp or any Android app and tap `नमस्ते` directly from the suggestion bar.
+   - Smart mixed-language handling converts Hinglish clauses while preserving English clauses (`"Main office ja raha hoon, please call me later."` → `"मैं ऑफिस जा रहा हूँ, please call me later."`).
+   - Instant `हिं / EN` toggle, QWERTY/Symbols (`₹` included)/Emoji layers, long-press backspace, adaptive Enter actions (`Send`, `Search`, `Done`), and automatic privacy protection in password/PIN fields.
+
+2. **Standalone Hinglish → Hindi Converter**
+   - Live offline transliteration with multiple ranked Devanagari candidates, spelling correction (`nmaste` → `नमस्ते`), punctuation/number preservation, and one-tap Copy & Share.
+
+3. **On-Device English ↔ Hindi Translation**
+   - Bidirectional English ↔ Hindi translation with automatic language detection powered by Google ML Kit on-device models (works offline after a one-time ~30 MB language pack download).
+
+4. **Share-to-HindiMate (`ACTION_SEND`)**
+   - Long-press a message in WhatsApp → **Share → HindiMate** to view an instant Hindi translation in memory—shared messages are never auto-saved.
+
+5. **Optional Local History & Memory-Only Notification Preview**
+   - **Translation History:** Optional local Room database with live search, per-item delete, and one-tap clear-all from Settings or Privacy.
+   - **Notification Translation (Opt-in):** Disabled by default; when explicitly enabled with Android Notification Access, translates incoming notifications only from apps you select strictly in RAM (never saved to disk).
+
+---
+
+## Privacy by Design
+
+- **Zero raw keystroke logging** — typed text is never stored or uploaded.
+- **No password capture** — sensitive/password fields (`EditorInfo`) automatically pause suggestions.
+- **No `AccessibilityService`** — never scrapes other apps or private databases.
+- **User-controlled data** — history storage is optional and erasable anytime; shared text and notification previews stay memory-only.
+
+See [PRIVACY_POLICY.md](PRIVACY_POLICY.md) for full details.
+
+---
+
+## Architecture & Tech Stack
+
+- **Language & UI:** Kotlin `2.2.21`, Jetpack Compose (Material 3) for the main app, lightweight Android View UI for `InputMethodService`
+- **Architecture:** MVVM + Clean Architecture (`domain`, `data`, `core`, `feature`, `ime`, `notifications`, `di`)
+- **DI & Async:** Hilt `2.58`, Kotlin Coroutines & `StateFlow`
+- **Storage & On-Device ML:** Room `2.8.4`, DataStore Preferences `1.1.7`, Google ML Kit Translation `17.0.3` & Language ID `17.0.6`
+- **Build:** Gradle `8.13` Kotlin DSL, AGP `8.13.2`, `compileSdk 36`, `minSdk 26`, R8 shrinking
+
+---
+
+## Build & Verify
+
+```bash
+# Run unit tests & lint
+./gradlew testDebugUnitTest lintDebug
+
+# Build debug APK / App Bundle
+./gradlew assembleDebug bundleDebug
+
+# Build release App Bundle (configure release.properties from release.properties.example for upload signing)
+./gradlew bundleRelease
+```
+
+---
+
+## Project Documentation
 
 - [Project Assessment](PROJECT_ASSESSMENT.md)
 - [Architecture](ARCHITECTURE.md)
@@ -22,8 +83,3 @@ Privacy-first Android Hinglish-to-Hindi keyboard and on-device translation assis
 - [Privacy Policy](PRIVACY_POLICY.md)
 - [Play Store Listing & Data Safety](PLAY_STORE_LISTING.md)
 - [Release Checklist](RELEASE_CHECKLIST.md)
-
-## Requirements
-
-- Android Studio Panda (`2025.3`) or newer / JDK 17+ (JDK 21 recommended)
-- Android SDK `compileSdk 36` (`minSdk 26`)
