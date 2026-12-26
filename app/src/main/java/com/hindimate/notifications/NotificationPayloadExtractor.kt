@@ -9,7 +9,8 @@ import android.service.notification.StatusBarNotification
 sealed interface NotificationExtractionResult {
     data class Extracted(
         val senderTitle: String?,
-        val messageText: String
+        val messageText: String,
+        val conversationTitle: String? = null
     ) : NotificationExtractionResult
 
     data class Skipped(val reason: String) : NotificationExtractionResult
@@ -44,21 +45,30 @@ object NotificationPayloadExtractor {
         val isSecretVisibility = notification.visibility == Notification.VISIBILITY_SECRET
 
         val title = extras?.getCharSequence(Notification.EXTRA_TITLE)?.toString()
+        val conversationTitle = extras?.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE)?.toString()
         val text = extras?.getCharSequence(Notification.EXTRA_TEXT)?.toString()
         val bigText = extras?.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString()
         val textLinesLast = extras?.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)
             ?.lastOrNull()?.toString()
         val messaging = extractLatestMessagingStyle(extras)
 
+        val resolvedSender = messaging?.sender ?: title
+        val resolvedConversation = conversationTitle?.trim()?.takeIf {
+            it.isNotEmpty() && !it.equals(resolvedSender?.trim(), ignoreCase = true)
+        } ?: title?.trim()?.takeIf {
+            it.isNotEmpty() && !it.equals(resolvedSender?.trim(), ignoreCase = true)
+        }
+
         return extractFromFields(
             isOngoing = isOngoing,
             isGroupSummary = isGroupSummary,
             isSecretVisibility = isSecretVisibility,
-            title = messaging?.sender ?: title,
+            title = resolvedSender,
             text = text,
             bigText = bigText,
             latestMessagingStyleText = messaging?.text,
-            latestTextLine = textLinesLast
+            latestTextLine = textLinesLast,
+            conversationTitle = resolvedConversation
         )
     }
 
@@ -70,7 +80,8 @@ object NotificationPayloadExtractor {
         text: String?,
         bigText: String?,
         latestMessagingStyleText: String?,
-        latestTextLine: String? = null
+        latestTextLine: String? = null,
+        conversationTitle: String? = null
     ): NotificationExtractionResult {
         if (isOngoing) {
             return NotificationExtractionResult.Skipped("Ongoing system notification ignored")
@@ -96,7 +107,8 @@ object NotificationPayloadExtractor {
 
         return NotificationExtractionResult.Extracted(
             senderTitle = title?.trim()?.takeIf { it.isNotEmpty() },
-            messageText = candidate.take(MAX_SNIPPET_LENGTH)
+            messageText = candidate.take(MAX_SNIPPET_LENGTH),
+            conversationTitle = conversationTitle?.trim()?.takeIf { it.isNotEmpty() }
         )
     }
 

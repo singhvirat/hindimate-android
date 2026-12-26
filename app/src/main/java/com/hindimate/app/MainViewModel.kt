@@ -8,6 +8,7 @@ import com.hindimate.core.preferences.AppFoundationPreferences
 import com.hindimate.core.preferences.AppPreferencesRepository
 import com.hindimate.core.preferences.AppThemeMode
 import com.hindimate.core.preferences.KeyboardHeightMode
+import com.hindimate.core.preferences.NotificationFilterMode
 import com.hindimate.domain.model.InputScriptMode
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -127,6 +128,30 @@ class MainViewModel @Inject constructor(
     fun setNotificationShowAlert(showAlert: Boolean) {
         viewModelScope.launch {
             preferencesRepository.setNotificationShowAlert(showAlert)
+        }
+    }
+
+    fun setNotificationFilterMode(mode: NotificationFilterMode) {
+        viewModelScope.launch {
+            preferencesRepository.setNotificationFilterMode(mode)
+        }
+    }
+
+    fun addNotificationFilterTerm(rawTerm: String) {
+        val cleaned = rawTerm.trim()
+        if (cleaned.isEmpty()) return
+        viewModelScope.launch {
+            val current = uiState.value.preferences.notificationFilterTerms
+            if (current.none { it.equals(cleaned, ignoreCase = true) }) {
+                preferencesRepository.setNotificationFilterTerms(current + cleaned)
+            }
+        }
+    }
+
+    fun removeNotificationFilterTerm(term: String) {
+        viewModelScope.launch {
+            val current = uiState.value.preferences.notificationFilterTerms
+            preferencesRepository.setNotificationFilterTerms(current - term)
         }
     }
 

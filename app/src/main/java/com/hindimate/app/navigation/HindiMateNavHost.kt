@@ -31,6 +31,7 @@ import com.hindimate.core.designsystem.theme.HindiMateTheme
 import com.hindimate.core.preferences.AppFoundationPreferences
 import com.hindimate.core.preferences.AppThemeMode
 import com.hindimate.core.preferences.KeyboardHeightMode
+import com.hindimate.core.preferences.NotificationFilterMode
 import com.hindimate.domain.model.InputScriptMode
 import com.hindimate.feature.history.HistoryScreen
 import com.hindimate.feature.home.HomeScreen
@@ -70,7 +71,10 @@ fun HindiMateAppShell(
     onHistoryEnabledChange: (Boolean) -> Unit = {},
     onNotificationTranslationEnabledChange: (Boolean) -> Unit = {},
     onNotificationAppAllowedChange: (String, Boolean) -> Unit = { _, _ -> },
-    onNotificationShowAlertChange: (Boolean) -> Unit = {}
+    onNotificationShowAlertChange: (Boolean) -> Unit = {},
+    onNotificationFilterModeChange: (NotificationFilterMode) -> Unit = {},
+    onAddNotificationFilterTerm: (String) -> Unit = {},
+    onRemoveNotificationFilterTerm: (String) -> Unit = {}
 ) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -295,6 +299,9 @@ fun HindiMateAppShell(
                     onEnabledChange = onNotificationTranslationEnabledChange,
                     onAppAllowedChange = onNotificationAppAllowedChange,
                     onShowAlertChange = onNotificationShowAlertChange,
+                    onFilterModeChange = onNotificationFilterModeChange,
+                    onAddFilterTerm = onAddNotificationFilterTerm,
+                    onRemoveFilterTerm = onRemoveNotificationFilterTerm,
                     onNavigateBack = { navController.popBackStack() }
                 )
             }

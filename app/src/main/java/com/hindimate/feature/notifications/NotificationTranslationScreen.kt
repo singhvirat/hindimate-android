@@ -8,8 +8,11 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -18,12 +21,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DeleteSweep
@@ -49,16 +57,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.hindimate.core.designsystem.component.AppTextField
 import com.hindimate.core.designsystem.component.CobaltSquareBadge
 import com.hindimate.core.designsystem.component.EditorialSectionHeader
 import com.hindimate.core.designsystem.component.EmptyState
@@ -66,8 +77,10 @@ import com.hindimate.core.designsystem.component.NavyHeroHeader
 import com.hindimate.core.designsystem.component.PrimaryButton
 import com.hindimate.core.designsystem.component.SecondaryButton
 import com.hindimate.core.designsystem.component.SettingsItem
+import com.hindimate.core.designsystem.component.SuggestionChip
 import com.hindimate.core.designsystem.theme.HindiMateTheme
 import com.hindimate.core.preferences.AppFoundationPreferences
+import com.hindimate.core.preferences.NotificationFilterMode
 import com.hindimate.notifications.NotificationPermissionHelper
 import com.hindimate.notifications.SupportedNotificationApps
 import com.hindimate.notifications.TransientNotificationTranslation
@@ -80,11 +93,15 @@ fun NotificationTranslationScreen(
     onAppAllowedChange: (String, Boolean) -> Unit,
     onShowAlertChange: (Boolean) -> Unit,
     onNavigateBack: () -> Unit,
+    onFilterModeChange: (NotificationFilterMode) -> Unit = {},
+    onAddFilterTerm: (String) -> Unit = {},
+    onRemoveFilterTerm: (String) -> Unit = {},
     viewModel: NotificationTranslationViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val translations by viewModel.translations.collectAsStateWithLifecycle()
+    val recentSenders by viewModel.recentSenders.collectAsStateWithLifecycle()
     val lastDiagnostic by viewModel.lastDiagnostic.collectAsStateWithLifecycle()
     val offlineModelsReady by viewModel.offlineModelsReady.collectAsStateWithLifecycle()
     val isDownloadingModels by viewModel.isDownloadingModels.collectAsStateWithLifecycle()
@@ -134,6 +151,7 @@ fun NotificationTranslationScreen(
         hasNotificationAccess = hasNotificationAccess,
         hasPostPermission = hasPostPermission,
         translations = translations,
+        recentSenders = recentSenders,
         offlineModelsReady = offlineModelsReady,
         isDownloadingModels = isDownloadingModels,
         diagnosticMessage = downloadError ?: lastDiagnostic,
@@ -163,6 +181,9 @@ fun NotificationTranslationScreen(
             }
         },
         onAppAllowedChange = onAppAllowedChange,
+        onFilterModeChange = onFilterModeChange,
+        onAddFilterTerm = onAddFilterTerm,
+        onRemoveFilterTerm = onRemoveFilterTerm,
         onClearTransient = viewModel::onClearTransientTranslations,
         onCopyTranslation = { text ->
             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
@@ -173,6 +194,7 @@ fun NotificationTranslationScreen(
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun NotificationTranslationScreenContent(
     preferences: AppFoundationPreferences,
@@ -188,13 +210,18 @@ internal fun NotificationTranslationScreenContent(
     onClearTransient: () -> Unit,
     onCopyTranslation: (String) -> Unit,
     onNavigateBack: () -> Unit,
+    recentSenders: List<String> = emptyList(),
     offlineModelsReady: Boolean? = true,
     isDownloadingModels: Boolean = false,
     diagnosticMessage: String? = null,
-    onDownloadOfflineModels: () -> Unit = {}
+    onDownloadOfflineModels: () -> Unit = {},
+    onFilterModeChange: (NotificationFilterMode) -> Unit = {},
+    onAddFilterTerm: (String) -> Unit = {},
+    onRemoveFilterTerm: (String) -> Unit = {}
 ) {
     val spacing = HindiMateTheme.spacing
     val brand = HindiMateTheme.brand
+    var filterInput by rememberSaveable { mutableStateOf("") }
 
     Scaffold(
         topBar = {
@@ -392,6 +419,124 @@ internal fun NotificationTranslationScreenContent(
 
             Spacer(modifier = Modifier.height(spacing.lg))
 
+            // Simple Privacy-Safe Sender / Group / Number Filter
+            EditorialSectionHeader(title = "Contact, Group & Number Filter")
+            Spacer(modifier = Modifier.height(spacing.xs))
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.medium,
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(1.dp, brand.hairline)
+            ) {
+                Column(modifier = Modifier.padding(spacing.md)) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+                        verticalArrangement = Arrangement.spacedBy(spacing.xs)
+                    ) {
+                        NotificationFilterMode.entries.forEach { mode ->
+                            SuggestionChip(
+                                text = mode.label,
+                                selected = preferences.notificationFilterMode == mode,
+                                onClick = { onFilterModeChange(mode) }
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(spacing.xs))
+                    Text(
+                        text = preferences.notificationFilterMode.description,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    if (preferences.notificationFilterMode != NotificationFilterMode.ALL) {
+                        Spacer(modifier = Modifier.height(spacing.md))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(spacing.xs)
+                        ) {
+                            AppTextField(
+                                value = filterInput,
+                                onValueChange = { filterInput = it },
+                                placeholder = "Name, group, or number (e.g. Mom, +9198765...)",
+                                singleLine = true,
+                                modifier = Modifier.weight(1f),
+                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                                keyboardActions = KeyboardActions(
+                                    onDone = {
+                                        if (filterInput.isNotBlank()) {
+                                            onAddFilterTerm(filterInput)
+                                            filterInput = ""
+                                        }
+                                    }
+                                )
+                            )
+                            PrimaryButton(
+                                text = "Add",
+                                onClick = {
+                                    onAddFilterTerm(filterInput)
+                                    filterInput = ""
+                                },
+                                enabled = filterInput.isNotBlank()
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(spacing.sm))
+
+                        if (preferences.notificationFilterTerms.isEmpty()) {
+                            Text(
+                                text = if (preferences.notificationFilterMode == NotificationFilterMode.ONLY_SELECTED) {
+                                    "Add at least one contact name, WhatsApp group, or phone number above (matches without needing Contacts permission)."
+                                } else {
+                                    "No excluded chats yet. Add any noisy group or sender to mute it from translation."
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        } else {
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+                                verticalArrangement = Arrangement.spacedBy(spacing.xs)
+                            ) {
+                                preferences.notificationFilterTerms.sorted().forEach { term ->
+                                    RemovableFilterChip(
+                                        text = term,
+                                        onRemove = { onRemoveFilterTerm(term) }
+                                    )
+                                }
+                            }
+                        }
+
+                        val quickSuggestions = recentSenders.filter { recent ->
+                            preferences.notificationFilterTerms.none { it.equals(recent, ignoreCase = true) }
+                        }
+                        if (quickSuggestions.isNotEmpty()) {
+                            Spacer(modifier = Modifier.height(spacing.md))
+                            Text(
+                                text = "TAP TO ADD RECENT CHATS",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Spacer(modifier = Modifier.height(spacing.xs))
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+                                verticalArrangement = Arrangement.spacedBy(spacing.xs)
+                            ) {
+                                quickSuggestions.forEach { sender ->
+                                    QuickAddChip(
+                                        text = sender,
+                                        onClick = { onAddFilterTerm(sender) }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(spacing.lg))
+
             EditorialSectionHeader(title = "Supported Applications")
             Spacer(modifier = Modifier.height(spacing.xs))
             Card(
@@ -507,6 +652,68 @@ internal fun NotificationTranslationScreenContent(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun RemovableFilterChip(
+    text: String,
+    onRemove: () -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(6.dp),
+        color = MaterialTheme.colorScheme.primaryContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
+        modifier = Modifier.clickable(onClick = onRemove)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = text,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onPrimaryContainer
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Icon(
+                imageVector = Icons.Filled.Close,
+                contentDescription = "Remove $text",
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(15.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun QuickAddChip(
+    text: String,
+    onClick: () -> Unit
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(6.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Add,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(15.dp)
+            )
+            Spacer(modifier = Modifier.width(4.dp))
+            Text(
+                text = text,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurface
+            )
         }
     }
 }

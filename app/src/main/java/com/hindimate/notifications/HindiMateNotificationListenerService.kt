@@ -77,7 +77,7 @@ class HindiMateNotificationListenerService : NotificationListenerService() {
         if (extracted !is NotificationExtractionResult.Extracted) return
 
         val notificationKey = statusBarNotification.key ?: pkg
-        val signature = "${extracted.senderTitle.orEmpty()}|${extracted.messageText}"
+        val signature = "${extracted.conversationTitle.orEmpty()}|${extracted.senderTitle.orEmpty()}|${extracted.messageText}"
         if (recentProcessedKeys[notificationKey] == signature) return
 
         serviceScope?.launch {
@@ -90,16 +90,30 @@ class HindiMateNotificationListenerService : NotificationListenerService() {
             if (!prefs.notificationTranslationEnabled) return@launch
             if (pkg !in prefs.notificationAllowedPackages) return@launch
 
+            // Record recent sender/group label in memory so users get 1-tap filter chips
+            transientStore.recordRecentSender(extracted.conversationTitle ?: extracted.senderTitle)
+
+            if (!NotificationSenderFilter.shouldTranslate(
+                    mode = prefs.notificationFilterMode,
+                    filterTerms = prefs.notificationFilterTerms,
+                    senderTitle = extracted.senderTitle,
+                    conversationTitle = extracted.conversationTitle
+                )
+            ) {
+                return@launch
+            }
+
             val result = translateNotificationTextToHindi(extracted.messageText) ?: return@launch
             when (result) {
                 is AppResult.Success -> {
                     if (result.data.translatedText.isBlank()) return@launch
                     recentProcessedKeys[notificationKey] = signature
                     val appName = SupportedNotificationApps.displayNameFor(pkg)
+                    val displaySender = formatDisplaySender(extracted.senderTitle, extracted.conversationTitle)
                     transientStore.add(
                         packageName = pkg,
                         appName = appName,
-                        senderTitle = extracted.senderTitle,
+                        senderTitle = displaySender,
                         originalSnippet = extracted.messageText,
                         translatedText = result.data.translatedText,
                         detectedSourceLanguage = result.data.detectedSourceLanguage
@@ -107,7 +121,7 @@ class HindiMateNotificationListenerService : NotificationListenerService() {
                     if (prefs.notificationShowAlert) {
                         notifier.showTranslatedNotification(
                             appName = appName,
-                            senderTitle = extracted.senderTitle,
+                            senderTitle = displaySender,
                             originalSnippet = extracted.messageText,
                             translatedText = result.data.translatedText,
                             notificationKey = notificationKey
@@ -118,6 +132,15 @@ class HindiMateNotificationListenerService : NotificationListenerService() {
                     transientStore.recordDiagnostic(result.message)
                 }
             }
+        }
+    }
+
+    internal fun formatDisplaySender(senderTitle: String?, conversationTitle: String?): String? {
+        val conv = conversationTitle?.trim()?.takeIf { it.isNotEmpty() }
+        val sender = senderTitle?.trim()?.takeIf { it.isNotEmpty() }
+        return when {
+            conv != null && sender != null && !conv.equals(sender, ignoreCase = true) -> "$conv ($sender)"
+            else -> conv ?: sender
         }
     }
 

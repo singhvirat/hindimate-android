@@ -18,4 +18,6 @@ interface AppPreferencesRepository {
     suspend fun setNotificationTranslationEnabled(enabled: Boolean)
     suspend fun setNotificationAllowedPackages(packages: Set<String>)
     suspend fun setNotificationShowAlert(showAlert: Boolean)
+    suspend fun setNotificationFilterMode(mode: NotificationFilterMode)
+    suspend fun setNotificationFilterTerms(terms: Set<String>)
 }

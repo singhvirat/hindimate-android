@@ -21,6 +21,7 @@ class NotificationTranslationViewModel @Inject constructor(
 ) : ViewModel() {
 
     val translations: StateFlow<List<TransientNotificationTranslation>> = transientStore.items
+    val recentSenders: StateFlow<List<String>> = transientStore.recentSenders
     val lastDiagnostic: StateFlow<String?> = transientStore.lastDiagnostic
 
     private val _offlineModelsReady = MutableStateFlow<Boolean?>(null)

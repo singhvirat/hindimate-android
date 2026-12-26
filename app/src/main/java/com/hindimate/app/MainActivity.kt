@@ -63,7 +63,10 @@ class MainActivity : ComponentActivity() {
                         onHistoryEnabledChange = mainViewModel::setHistoryEnabled,
                         onNotificationTranslationEnabledChange = mainViewModel::setNotificationTranslationEnabled,
                         onNotificationAppAllowedChange = mainViewModel::setNotificationAppAllowed,
-                        onNotificationShowAlertChange = mainViewModel::setNotificationShowAlert
+                        onNotificationShowAlertChange = mainViewModel::setNotificationShowAlert,
+                        onNotificationFilterModeChange = mainViewModel::setNotificationFilterMode,
+                        onAddNotificationFilterTerm = mainViewModel::addNotificationFilterTerm,
+                        onRemoveNotificationFilterTerm = mainViewModel::removeNotificationFilterTerm
                     )
                 }
             }

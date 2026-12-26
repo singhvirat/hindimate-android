@@ -13,6 +13,7 @@ import com.hindimate.core.preferences.AppFoundationPreferences
 import com.hindimate.core.preferences.AppPreferencesRepository
 import com.hindimate.core.preferences.AppThemeMode
 import com.hindimate.core.preferences.KeyboardHeightMode
+import com.hindimate.core.preferences.NotificationFilterMode
 import com.hindimate.domain.model.InputScriptMode
 import com.hindimate.notifications.SupportedNotificationApps
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -46,6 +47,8 @@ class DataStoreAppPreferencesRepository @Inject constructor(
         val NOTIFICATION_TRANSLATION_ENABLED = booleanPreferencesKey("notification_translation_enabled")
         val NOTIFICATION_ALLOWED_PACKAGES = stringSetPreferencesKey("notification_allowed_packages")
         val NOTIFICATION_SHOW_ALERT = booleanPreferencesKey("notification_show_alert")
+        val NOTIFICATION_FILTER_MODE = stringPreferencesKey("notification_filter_mode")
+        val NOTIFICATION_FILTER_TERMS = stringSetPreferencesKey("notification_filter_terms")
     }
 
     override val foundationPreferences: Flow<AppFoundationPreferences> =
@@ -67,6 +70,9 @@ class DataStoreAppPreferencesRepository @Inject constructor(
                 val heightName = prefs[Keys.KEYBOARD_HEIGHT_MODE] ?: KeyboardHeightMode.NORMAL.name
                 val heightMode = runCatching { KeyboardHeightMode.valueOf(heightName) }
                     .getOrDefault(KeyboardHeightMode.NORMAL)
+                val filterModeName = prefs[Keys.NOTIFICATION_FILTER_MODE] ?: NotificationFilterMode.ALL.name
+                val filterMode = runCatching { NotificationFilterMode.valueOf(filterModeName) }
+                    .getOrDefault(NotificationFilterMode.ALL)
 
                 AppFoundationPreferences(
                     themeMode = themeMode,
@@ -82,7 +88,9 @@ class DataStoreAppPreferencesRepository @Inject constructor(
                     notificationTranslationEnabled = prefs[Keys.NOTIFICATION_TRANSLATION_ENABLED] ?: false,
                     notificationAllowedPackages = prefs[Keys.NOTIFICATION_ALLOWED_PACKAGES]
                         ?: SupportedNotificationApps.defaultAllowedPackages,
-                    notificationShowAlert = prefs[Keys.NOTIFICATION_SHOW_ALERT] ?: true
+                    notificationShowAlert = prefs[Keys.NOTIFICATION_SHOW_ALERT] ?: true,
+                    notificationFilterMode = filterMode,
+                    notificationFilterTerms = prefs[Keys.NOTIFICATION_FILTER_TERMS] ?: emptySet()
                 )
             }
 
@@ -136,5 +144,13 @@ class DataStoreAppPreferencesRepository @Inject constructor(
 
     override suspend fun setNotificationShowAlert(showAlert: Boolean) {
         context.appPreferencesDataStore.edit { it[Keys.NOTIFICATION_SHOW_ALERT] = showAlert }
+    }
+
+    override suspend fun setNotificationFilterMode(mode: NotificationFilterMode) {
+        context.appPreferencesDataStore.edit { it[Keys.NOTIFICATION_FILTER_MODE] = mode.name }
+    }
+
+    override suspend fun setNotificationFilterTerms(terms: Set<String>) {
+        context.appPreferencesDataStore.edit { it[Keys.NOTIFICATION_FILTER_TERMS] = terms }
     }
 }

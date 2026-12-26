@@ -14,6 +14,21 @@ enum class KeyboardHeightMode(val keyHeightDp: Int, val label: String) {
     TALL(54, "Tall")
 }
 
+enum class NotificationFilterMode(val label: String, val description: String) {
+    ALL(
+        label = "All Chats",
+        description = "Translate every non-Hindi message from selected apps"
+    ),
+    ONLY_SELECTED(
+        label = "Only Selected",
+        description = "Translate only chats, groups, or numbers matching your list"
+    ),
+    EXCLUDE_SELECTED(
+        label = "Mute Selected",
+        description = "Translate everything except chats, groups, or numbers in your list"
+    )
+}
+
 data class AppFoundationPreferences(
     val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
     val onboardingCompleted: Boolean = false,
@@ -27,5 +42,7 @@ data class AppFoundationPreferences(
     val historyEnabled: Boolean = true,
     val notificationTranslationEnabled: Boolean = false,
     val notificationAllowedPackages: Set<String> = emptySet(),
-    val notificationShowAlert: Boolean = true
+    val notificationShowAlert: Boolean = true,
+    val notificationFilterMode: NotificationFilterMode = NotificationFilterMode.ALL,
+    val notificationFilterTerms: Set<String> = emptySet()
 )
