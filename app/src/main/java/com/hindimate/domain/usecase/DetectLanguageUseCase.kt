@@ -12,27 +12,33 @@ class DetectLanguageUseCase @Inject constructor(
         val trimmed = text.trim()
         if (trimmed.isEmpty()) return AppResult.Success(null)
 
-        // Fast Devanagari script heuristic before or if on-device ID is inconclusive
-        val hasDevanagari = trimmed.any { it in DEVANAGARI_RANGE }
+        val scriptFallback = inferScriptLanguageCode(trimmed)
         return when (val result = repository.detectLanguage(trimmed.take(MAX_SAMPLE_LENGTH))) {
             is AppResult.Success -> {
                 val detected = result.data
                 val resolved = when {
                     detected != null && detected != UNDETERMINED_CODE -> detected
-                    hasDevanagari -> TranslationLanguage.HINDI.code
+                    scriptFallback != null -> scriptFallback
                     else -> null
                 }
                 AppResult.Success(resolved)
             }
             is AppResult.Error -> {
-                if (hasDevanagari) AppResult.Success(TranslationLanguage.HINDI.code) else result
+                if (scriptFallback != null) AppResult.Success(scriptFallback) else result
             }
         }
     }
 
     companion object {
-        private val DEVANAGARI_RANGE = '\u0900'..'\u097F'
         private const val UNDETERMINED_CODE = "und"
         private const val MAX_SAMPLE_LENGTH = 500
+
+        internal fun inferScriptLanguageCode(text: String): String? = when {
+            text.any { it in '\u0900'..'\u097F' } -> TranslationLanguage.HINDI.code
+            text.any { it in '\u0980'..'\u09FF' } -> TranslationLanguage.BENGALI.code
+            text.any { it in '\u0A80'..'\u0AFF' } -> TranslationLanguage.GUJARATI.code
+            text.any { it in '\u0B80'..'\u0BFF' } -> TranslationLanguage.TAMIL.code
+            else -> null
+        }
     }
 }

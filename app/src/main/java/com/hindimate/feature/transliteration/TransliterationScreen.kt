@@ -42,6 +42,7 @@ import com.hindimate.core.designsystem.component.SuggestionChip
 import com.hindimate.core.designsystem.component.TranslationCard
 import com.hindimate.core.designsystem.icon.HindiMateIcons
 import com.hindimate.core.designsystem.theme.HindiMateTheme
+import com.hindimate.domain.model.IndicLanguage
 import com.hindimate.domain.model.InputScriptMode
 import kotlinx.coroutines.launch
 
@@ -59,6 +60,7 @@ fun TransliterationScreen(
         snackbarHostState = snackbarHostState,
         onInputChanged = viewModel::onInputChanged,
         onScriptModeChanged = viewModel::onScriptModeChanged,
+        onIndicLanguageChanged = viewModel::onIndicLanguageChanged,
         onSuggestionSelected = viewModel::onSuggestionSelected,
         onConvertNow = viewModel::onConvertNow,
         onClear = viewModel::onClear,
@@ -90,26 +92,35 @@ internal fun TransliterationScreenContent(
     onClear: () -> Unit,
     onApplySample: (String) -> Unit,
     onCopyOutput: (String) -> Unit,
-    onShareOutput: (String) -> Unit
+    onShareOutput: (String) -> Unit,
+    onIndicLanguageChanged: (IndicLanguage) -> Unit = {}
 ) {
     val spacing = HindiMateTheme.spacing
+    val targetLanguage = uiState.indicLanguage
 
     Scaffold(
         topBar = {
             NavyHeroHeader(
-                title = "Hinglish → Hindi",
-                subtitle = "Offline Devanagari transliteration"
+                title = if (targetLanguage == IndicLanguage.HINDI) {
+                    "Hinglish → Hindi"
+                } else {
+                    "Hinglish → ${targetLanguage.displayName}"
+                },
+                subtitle = "Offline ${targetLanguage.displayName} (${targetLanguage.nativeName}) transliteration"
             ) {
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(spacing.xs),
                     verticalArrangement = Arrangement.spacedBy(spacing.xs)
                 ) {
-                    SuggestionChip(
-                        text = "Hindi (Devanagari)",
-                        selected = uiState.scriptMode == InputScriptMode.HINGLISH_TO_HINDI,
-                        onNavySurface = true,
-                        onClick = { onScriptModeChanged(InputScriptMode.HINGLISH_TO_HINDI) }
-                    )
+                    IndicLanguage.entries.forEach { lang ->
+                        SuggestionChip(
+                            text = "${lang.displayName} (${lang.nativeName})",
+                            selected = uiState.scriptMode == InputScriptMode.HINGLISH_TO_HINDI &&
+                                targetLanguage == lang,
+                            onNavySurface = true,
+                            onClick = { onIndicLanguageChanged(lang) }
+                        )
+                    }
                     SuggestionChip(
                         text = "English",
                         selected = uiState.scriptMode == InputScriptMode.ENGLISH,
@@ -185,12 +196,12 @@ internal fun TransliterationScreenContent(
 
             when {
                 uiState.isLoading && uiState.outputText.isBlank() -> {
-                    LoadingIndicator(message = "Converting to Hindi...")
+                    LoadingIndicator(message = "Converting to ${targetLanguage.displayName}...")
                 }
                 uiState.outputText.isNotBlank() -> {
                     TranslationCard(
                         title = if (uiState.scriptMode == InputScriptMode.HINGLISH_TO_HINDI) {
-                            "Hindi Output (Offline)"
+                            "${targetLanguage.displayName} Output (Offline)"
                         } else {
                             "English Output"
                         },
@@ -203,8 +214,8 @@ internal fun TransliterationScreenContent(
                 else -> {
                     EmptyState(
                         icon = HindiMateIcons.Keyboard,
-                        title = "Type Hinglish naturally",
-                        description = "Try a sample below to test offline Devanagari conversion and mixed English preservation."
+                        title = "Type in Roman / Hinglish naturally",
+                        description = "Try a sample below to test offline ${targetLanguage.displayName} conversion and mixed English preservation."
                     )
                     Spacer(modifier = Modifier.height(spacing.xs))
                     EditorialSectionHeader(title = "Try Samples")
@@ -213,7 +224,7 @@ internal fun TransliterationScreenContent(
                         horizontalArrangement = Arrangement.spacedBy(spacing.xs),
                         verticalArrangement = Arrangement.spacedBy(spacing.xs)
                     ) {
-                        SAMPLE_PHRASES.forEach { sample ->
+                        samplesForLanguage(targetLanguage).forEach { sample ->
                             SuggestionChip(
                                 text = sample,
                                 onClick = { onApplySample(sample) }
@@ -224,6 +235,14 @@ internal fun TransliterationScreenContent(
             }
         }
     }
+}
+
+private fun samplesForLanguage(language: IndicLanguage): List<String> = when (language) {
+    IndicLanguage.HINDI -> SAMPLE_PHRASES
+    IndicLanguage.MARATHI -> listOf("namaskar", "kasa ahes", "majha ghar", "dhanyawad")
+    IndicLanguage.GUJARATI -> listOf("namaste", "kem chho", "majama", "aabhar")
+    IndicLanguage.TAMIL -> listOf("vanakkam", "eppadi irukkeenga", "nalladhu", "nandri")
+    IndicLanguage.BENGALI -> listOf("nomoshkar", "kemon achhen", "bhalo", "dhonnobad")
 }
 
 private val SAMPLE_PHRASES = listOf(

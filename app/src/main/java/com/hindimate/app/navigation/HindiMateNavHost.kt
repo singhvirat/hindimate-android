@@ -38,7 +38,9 @@ import com.hindimate.core.designsystem.theme.HindiMateTheme
 import com.hindimate.core.preferences.AppFoundationPreferences
 import com.hindimate.core.preferences.AppThemeMode
 import com.hindimate.core.preferences.KeyboardHeightMode
+import com.hindimate.core.preferences.KeyboardThemeStyle
 import com.hindimate.core.preferences.NotificationFilterMode
+import com.hindimate.domain.model.IndicLanguage
 import com.hindimate.domain.model.InputScriptMode
 import com.hindimate.feature.history.HistoryScreen
 import com.hindimate.feature.home.HomeScreen
@@ -66,13 +68,20 @@ fun HindiMateAppShell(
     preferences: AppFoundationPreferences,
     pendingShareEvent: SharedTextEvent? = null,
     onConsumeShareEvent: (Long) -> Unit = {},
+    pendingOpenNotificationsEvent: Long? = null,
+    onConsumeOpenNotificationsEvent: (Long) -> Unit = {},
     onCompleteOnboarding: () -> Unit,
     onThemeModeChange: (AppThemeMode) -> Unit,
+    onKeyboardThemeStyleChange: (KeyboardThemeStyle) -> Unit = {},
     onDefaultScriptModeChange: (InputScriptMode) -> Unit = {},
+    onIndicLanguageChange: (IndicLanguage) -> Unit = {},
     onHapticsEnabledChange: (Boolean) -> Unit = {},
     onSoundEnabledChange: (Boolean) -> Unit = {},
     onSuggestionsEnabledChange: (Boolean) -> Unit = {},
     onAutoCapitalizeEnabledChange: (Boolean) -> Unit = {},
+    onDoubleSpacePeriodEnabledChange: (Boolean) -> Unit = {},
+    onAdaptiveLearningEnabledChange: (Boolean) -> Unit = {},
+    onClearAdaptiveWordSelections: () -> Unit = {},
     onKeyboardHeightModeChange: (KeyboardHeightMode) -> Unit = {},
     onShowNumberRowChange: (Boolean) -> Unit = {},
     onHistoryEnabledChange: (Boolean) -> Unit = {},
@@ -107,6 +116,7 @@ fun HindiMateAppShell(
     val showBottomBar = topLevelTabs.any { it.destination.route == currentRoute }
     val startDestination = when {
         pendingShareEvent != null -> HindiMateDestination.TRANSLATION.route
+        pendingOpenNotificationsEvent != null -> HindiMateDestination.NOTIFICATION_TRANSLATION.route
         onboardingCompleted -> HindiMateDestination.HOME.route
         else -> HindiMateDestination.ONBOARDING.route
     }
@@ -116,6 +126,18 @@ fun HindiMateAppShell(
             navController.navigate(HindiMateDestination.TRANSLATION.route) {
                 launchSingleTop = true
             }
+        }
+    }
+
+    LaunchedEffect(pendingOpenNotificationsEvent) {
+        val eventId = pendingOpenNotificationsEvent
+        if (eventId != null) {
+            if (currentRoute != HindiMateDestination.NOTIFICATION_TRANSLATION.route) {
+                navController.navigate(HindiMateDestination.NOTIFICATION_TRANSLATION.route) {
+                    launchSingleTop = true
+                }
+            }
+            onConsumeOpenNotificationsEvent(eventId)
         }
     }
 
@@ -276,11 +298,15 @@ fun HindiMateAppShell(
                 SettingsScreen(
                     preferences = preferences,
                     onThemeModeChange = onThemeModeChange,
+                    onKeyboardThemeStyleChange = onKeyboardThemeStyleChange,
                     onDefaultScriptModeChange = onDefaultScriptModeChange,
+                    onIndicLanguageChange = onIndicLanguageChange,
                     onHapticsEnabledChange = onHapticsEnabledChange,
                     onSoundEnabledChange = onSoundEnabledChange,
                     onSuggestionsEnabledChange = onSuggestionsEnabledChange,
                     onAutoCapitalizeEnabledChange = onAutoCapitalizeEnabledChange,
+                    onDoubleSpacePeriodEnabledChange = onDoubleSpacePeriodEnabledChange,
+                    onAdaptiveLearningEnabledChange = onAdaptiveLearningEnabledChange,
                     onKeyboardHeightModeChange = onKeyboardHeightModeChange,
                     onShowNumberRowChange = onShowNumberRowChange,
                     onHistoryEnabledChange = onHistoryEnabledChange,
@@ -302,7 +328,9 @@ fun HindiMateAppShell(
             composable(HindiMateDestination.PRIVACY.route) {
                 PrivacyScreen(
                     historyEnabled = preferences.historyEnabled,
+                    learnedWordCount = preferences.adaptiveWordFrequencies.size,
                     onHistoryEnabledChange = onHistoryEnabledChange,
+                    onClearAdaptiveWordSelections = onClearAdaptiveWordSelections,
                     onNavigateToNotificationTranslation = {
                         navController.navigate(HindiMateDestination.NOTIFICATION_TRANSLATION.route)
                     },

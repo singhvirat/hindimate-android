@@ -6,11 +6,11 @@ import com.hindimate.core.preferences.AppFoundationPreferences
 import com.hindimate.core.preferences.AppPreferencesRepository
 import com.hindimate.core.preferences.AppThemeMode
 import com.hindimate.core.security.InputSensitivityGuard
-import com.hindimate.domain.model.InputScriptMode
 import com.hindimate.domain.model.TransliterationSuggestion
 import com.hindimate.domain.usecase.GetTransliterationSuggestionsUseCase
 import com.hindimate.ime.input.InputConnectionBridge
 import com.hindimate.ime.suggestion.SuggestionCoordinator
+import com.hindimate.ime.ui.EmojiCategory
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
@@ -50,13 +50,23 @@ class KeyboardController(
                 suggestionCoordinator.requestSuggestions(
                     word = word,
                     context = context,
-                    isSensitiveField = engine.state.isSensitiveField
+                    isSensitiveField = engine.state.isSensitiveField,
+                    targetLanguage = latestPrefs.indicLanguage,
+                    learnedFrequencies = latestPrefs.adaptiveWordFrequencies,
+                    adaptiveLearningEnabled = latestPrefs.adaptiveLearningEnabled
                 ) { targetWord, list ->
                     _state.value = engine.onSuggestionsReady(targetWord, list)
                 }
             },
             onCancelSuggestions = {
                 suggestionCoordinator.cancelPending()
+            },
+            onCommitAdaptedWord = { romanWord, chosenConverted ->
+                if (!engine.state.isSensitiveField && latestPrefs.adaptiveLearningEnabled) {
+                    scope.launch {
+                        preferencesRepository.recordAdaptiveWordSelection(romanWord, chosenConverted)
+                    }
+                }
             }
         )
 
@@ -71,6 +81,9 @@ class KeyboardController(
                     autoCapitalizeEnabled = prefs.autoCapitalizeEnabled,
                     keyboardHeightMode = prefs.keyboardHeightMode,
                     showNumberRow = prefs.showNumberRow,
+                    themeStyle = prefs.keyboardThemeStyle,
+                    doubleSpacePeriodEnabled = prefs.doubleSpacePeriodEnabled,
+                    indicLanguage = prefs.indicLanguage,
                     isDarkTheme = resolveDarkTheme(prefs.themeMode),
                     applyDefaultScript = false
                 )
@@ -93,7 +106,8 @@ class KeyboardController(
             isNumericOnly = isNumericOnly,
             imeAction = imeAction,
             isMultiLine = isMultiLine,
-            defaultScriptMode = latestPrefs.defaultScriptMode
+            defaultScriptMode = latestPrefs.defaultScriptMode,
+            indicLanguage = latestPrefs.indicLanguage
         )
         refreshTheme()
     }
@@ -107,6 +121,9 @@ class KeyboardController(
             autoCapitalizeEnabled = latestPrefs.autoCapitalizeEnabled,
             keyboardHeightMode = latestPrefs.keyboardHeightMode,
             showNumberRow = latestPrefs.showNumberRow,
+            themeStyle = latestPrefs.keyboardThemeStyle,
+            doubleSpacePeriodEnabled = latestPrefs.doubleSpacePeriodEnabled,
+            indicLanguage = latestPrefs.indicLanguage,
             isDarkTheme = resolveDarkTheme(latestPrefs.themeMode),
             applyDefaultScript = false
         )
@@ -160,6 +177,10 @@ class KeyboardController(
 
     fun onEmojiSelected(emoji: String) {
         _state.value = engine.onEmojiSelected(emoji)
+    }
+
+    fun onSelectEmojiCategory(category: EmojiCategory) {
+        _state.value = engine.onSelectEmojiCategory(category)
     }
 
     fun onToggleShift(doubleTap: Boolean = false) {

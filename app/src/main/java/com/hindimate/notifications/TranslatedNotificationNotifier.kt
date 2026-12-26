@@ -55,6 +55,7 @@ class TranslatedNotificationNotifier @Inject constructor(
 
         val openAppIntent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            putExtra(EXTRA_OPEN_NOTIFICATIONS, true)
         }
         val openPendingIntent = PendingIntent.getActivity(
             context,
@@ -142,5 +143,6 @@ class TranslatedNotificationNotifier @Inject constructor(
 
     companion object {
         const val CHANNEL_ID = "hindimate_translated_messages"
+        const val EXTRA_OPEN_NOTIFICATIONS = "extra_open_notifications"
     }
 }

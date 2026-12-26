@@ -33,6 +33,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -77,6 +78,7 @@ import com.hindimate.core.designsystem.icon.HindiMateIcons
 import com.hindimate.core.designsystem.theme.HindiMateTheme
 import com.hindimate.core.preferences.AppFoundationPreferences
 import com.hindimate.core.preferences.NotificationFilterMode
+import com.hindimate.domain.model.IndicLanguage
 import com.hindimate.notifications.NotificationPermissionHelper
 import com.hindimate.notifications.SupportedNotificationApps
 import com.hindimate.notifications.TransientNotificationTranslation
@@ -102,6 +104,7 @@ fun NotificationTranslationScreen(
     val offlineModelsReady by viewModel.offlineModelsReady.collectAsStateWithLifecycle()
     val isDownloadingModels by viewModel.isDownloadingModels.collectAsStateWithLifecycle()
     val downloadError by viewModel.downloadError.collectAsStateWithLifecycle()
+    val quickReplyState by viewModel.quickReplyState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
@@ -186,6 +189,22 @@ fun NotificationTranslationScreen(
             clipboard?.setPrimaryClip(ClipData.newPlainText("HindiMate Notification Translation", text))
             scope.launch { snackbarHostState.showSnackbar("Copied to clipboard") }
         },
+        quickReplyState = quickReplyState,
+        onOpenQuickReply = { item ->
+            viewModel.openQuickReply(item, preferences.indicLanguage)
+        },
+        onCloseQuickReply = viewModel::closeQuickReply,
+        onQuickReplyDraftChanged = viewModel::onQuickReplyDraftChanged,
+        onQuickReplyModeChanged = viewModel::onQuickReplyModeChanged,
+        onQuickReplyLanguageChanged = viewModel::onQuickReplyLanguageChanged,
+        onQuickReplyTemplateSelected = viewModel::onQuickReplyTemplateSelected,
+        onPrepareQuickReply = viewModel::prepareQuickReply,
+        onCopyQuickReply = { text ->
+            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+            clipboard?.setPrimaryClip(ClipData.newPlainText("HindiMate Quick Reply", text))
+            viewModel.closeQuickReply()
+            scope.launch { snackbarHostState.showSnackbar("Reply copied — paste it in your chat app") }
+        },
         onNavigateBack = onNavigateBack
     )
 }
@@ -213,7 +232,16 @@ internal fun NotificationTranslationScreenContent(
     onDownloadOfflineModels: () -> Unit = {},
     onFilterModeChange: (NotificationFilterMode) -> Unit = {},
     onAddFilterTerm: (String) -> Unit = {},
-    onRemoveFilterTerm: (String) -> Unit = {}
+    onRemoveFilterTerm: (String) -> Unit = {},
+    quickReplyState: QuickReplyUiState = QuickReplyUiState(),
+    onOpenQuickReply: (TransientNotificationTranslation) -> Unit = {},
+    onCloseQuickReply: () -> Unit = {},
+    onQuickReplyDraftChanged: (String) -> Unit = {},
+    onQuickReplyModeChanged: (QuickReplyMode) -> Unit = {},
+    onQuickReplyLanguageChanged: (IndicLanguage) -> Unit = {},
+    onQuickReplyTemplateSelected: (String) -> Unit = {},
+    onPrepareQuickReply: () -> Unit = {},
+    onCopyQuickReply: (String) -> Unit = {}
 ) {
     val spacing = HindiMateTheme.spacing
     val brand = HindiMateTheme.brand
@@ -622,12 +650,17 @@ internal fun NotificationTranslationScreenContent(
                                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                                         )
                                     }
-                                    IconButton(onClick = { onCopyTranslation(item.translatedText) }) {
-                                        Icon(
-                                            imageVector = HindiMateIcons.ContentCopy,
-                                            contentDescription = "Copy translated notification",
-                                            tint = MaterialTheme.colorScheme.primary
-                                        )
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        TextButton(onClick = { onOpenQuickReply(item) }) {
+                                            Text("Reply")
+                                        }
+                                        IconButton(onClick = { onCopyTranslation(item.translatedText) }) {
+                                            Icon(
+                                                imageVector = HindiMateIcons.ContentCopy,
+                                                contentDescription = "Copy translated notification",
+                                                tint = MaterialTheme.colorScheme.primary
+                                            )
+                                        }
                                     }
                                 }
                                 Spacer(modifier = Modifier.height(spacing.xs))
@@ -649,6 +682,178 @@ internal fun NotificationTranslationScreenContent(
             }
         }
     }
+
+    val activeNotification = quickReplyState.activeNotification
+    if (activeNotification != null) {
+        QuickReplyDialog(
+            state = quickReplyState,
+            activeNotification = activeNotification,
+            onDismiss = onCloseQuickReply,
+            onDraftChanged = onQuickReplyDraftChanged,
+            onModeChanged = onQuickReplyModeChanged,
+            onLanguageChanged = onQuickReplyLanguageChanged,
+            onTemplateSelected = onQuickReplyTemplateSelected,
+            onPrepare = onPrepareQuickReply,
+            onCopyReply = onCopyQuickReply
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun QuickReplyDialog(
+    state: QuickReplyUiState,
+    activeNotification: TransientNotificationTranslation,
+    onDismiss: () -> Unit,
+    onDraftChanged: (String) -> Unit,
+    onModeChanged: (QuickReplyMode) -> Unit,
+    onLanguageChanged: (IndicLanguage) -> Unit,
+    onTemplateSelected: (String) -> Unit,
+    onPrepare: () -> Unit,
+    onCopyReply: (String) -> Unit
+) {
+    val spacing = HindiMateTheme.spacing
+    val quickTemplates = listOf(
+        "Theek hai",
+        "Haan, aa raha hoon",
+        "5 min mein call karta hoon",
+        "Dhanyawad"
+    )
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = listOfNotNull("Quick Reply", activeNotification.senderTitle)
+                    .joinToString(" • "),
+                style = MaterialTheme.typography.titleLarge
+            )
+        },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(spacing.sm)
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant
+                ) {
+                    Text(
+                        text = activeNotification.translatedText,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(spacing.sm)
+                    )
+                }
+
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+                    verticalArrangement = Arrangement.spacedBy(spacing.xs)
+                ) {
+                    SuggestionChip(
+                        text = "Hinglish → Script",
+                        selected = state.mode == QuickReplyMode.HINGLISH_TO_INDIC,
+                        onClick = { onModeChanged(QuickReplyMode.HINGLISH_TO_INDIC) }
+                    )
+                    SuggestionChip(
+                        text = "Translate → English",
+                        selected = state.mode == QuickReplyMode.TO_ENGLISH,
+                        onClick = { onModeChanged(QuickReplyMode.TO_ENGLISH) }
+                    )
+                }
+
+                if (state.mode == QuickReplyMode.HINGLISH_TO_INDIC) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+                        verticalArrangement = Arrangement.spacedBy(spacing.xs)
+                    ) {
+                        IndicLanguage.entries.forEach { lang ->
+                            SuggestionChip(
+                                text = lang.displayName,
+                                selected = state.targetIndicLanguage == lang,
+                                onClick = { onLanguageChanged(lang) }
+                            )
+                        }
+                    }
+                }
+
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+                    verticalArrangement = Arrangement.spacedBy(spacing.xs)
+                ) {
+                    quickTemplates.forEach { template ->
+                        QuickAddChip(
+                            text = template,
+                            onClick = { onTemplateSelected(template) }
+                        )
+                    }
+                }
+
+                AppTextField(
+                    value = state.draftInput,
+                    onValueChange = onDraftChanged,
+                    label = if (state.mode == QuickReplyMode.HINGLISH_TO_INDIC) {
+                        "Type Hinglish reply"
+                    } else {
+                        "Type Hindi or Hinglish reply"
+                    },
+                    placeholder = "e.g. main 10 min mein ghar aaunga",
+                    minLines = 2,
+                    maxLines = 4
+                )
+
+                if (state.mode == QuickReplyMode.TO_ENGLISH) {
+                    SecondaryButton(
+                        text = if (state.isPreparing) "Translating…" else "Translate to English",
+                        onClick = onPrepare,
+                        enabled = state.draftInput.isNotBlank() && !state.isPreparing
+                    )
+                }
+
+                if (!state.errorMessage.isNullOrBlank()) {
+                    Text(
+                        text = state.errorMessage,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+
+                if (state.preparedOutput.isNotBlank()) {
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer
+                    ) {
+                        Column(modifier = Modifier.padding(spacing.sm)) {
+                            Text(
+                                text = "READY TO PASTE",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = state.preparedOutput,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onCopyReply(state.preparedOutput) },
+                enabled = state.preparedOutput.isNotBlank()
+            ) {
+                Text("Copy Reply")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel")
+            }
+        }
+    )
 }
 
 @Composable

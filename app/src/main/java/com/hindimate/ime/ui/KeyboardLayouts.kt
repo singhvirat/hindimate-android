@@ -29,6 +29,49 @@ sealed interface KeySpec {
     data class Emoji(val glyph: String, override val weight: Float = 1f) : KeySpec
 }
 
+enum class EmojiCategory(
+    val label: String,
+    val icon: String,
+    val rows: List<List<String>>
+) {
+    SMILEYS(
+        label = "Smileys",
+        icon = "😊",
+        rows = listOf(
+            listOf("😊", "😂", "🤣", "😍", "🥳", "😎", "🥺", "🤔"),
+            listOf("😅", "😇", "😉", "😢", "😭", "😡", "🤯", "😴"),
+            listOf("🤗", "🤩", "😋", "🫡", "🤭", "😌", "😬", "🫠")
+        )
+    ),
+    GREETINGS(
+        label = "Greetings",
+        icon = "🙏",
+        rows = listOf(
+            listOf("🙏", "🙌", "👏", "👍", "👌", "🤝", "💪", "🫶"),
+            listOf("❤️", "🔥", "🎉", "✨", "💯", "🌸", "💐", "🪔"),
+            listOf("🇮🇳", "🎂", "🌟", "💬", "🎊", "🥂", "🥰", "💖")
+        )
+    ),
+    DAILY(
+        label = "Daily",
+        icon = "🏠",
+        rows = listOf(
+            listOf("🏠", "🏢", "🚗", "🚆", "✈️", "📞", "📱", "💼"),
+            listOf("⏰", "📅", "☕", "🍵", "🍛", "🥭", "🍰", "🍲"),
+            listOf("☀️", "🌧️", "🌙", "⭐", "🎵", "📸", "🛒", "🚕")
+        )
+    ),
+    MARKS(
+        label = "Marks",
+        icon = "✅",
+        rows = listOf(
+            listOf("✅", "❌", "⚠️", "ℹ️", "❓", "❗", "💡", "📌"),
+            listOf("🔒", "🔑", "🚀", "⚡", "🎯", "📈", "📝", "🔔"),
+            listOf("➡️", "⬅️", "⬆️", "⬇️", "💙", "💚", "💛", "💜")
+        )
+    )
+}
+
 object KeyboardLayouts {
 
     val numberRow: List<KeySpec> = listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "0")
@@ -129,15 +172,16 @@ object KeyboardLayouts {
         )
     )
 
-    val emojiRows: List<List<KeySpec>> = listOf(
-        listOf("🙏", "😊", "😂", "❤️", "👍", "🎉", "🔥", "👌").map { KeySpec.Emoji(it) },
-        listOf("🥳", "😎", "😢", "🤔", "✨", "💯", "🙌", "☕").map { KeySpec.Emoji(it) },
-        listOf("😍", "😅", "🤝", "🎂", "🌟", "🇮🇳", "👏", "💬").map { KeySpec.Emoji(it) },
-        listOf(
+    fun emojiRowsFor(category: EmojiCategory): List<List<KeySpec>> {
+        val glyphRows = category.rows.map { row -> row.map { KeySpec.Emoji(it) } }
+        val footerRow = listOf(
             KeySpec.LayerSwitch("ABC", KeyboardLayer.ALPHA, weight = 1.8f),
             KeySpec.Space(weight = 4.9f),
             KeySpec.Backspace(1.6f),
             KeySpec.Enter(weight = 1.7f)
         )
-    )
+        return glyphRows + listOf(footerRow)
+    }
+
+    val emojiRows: List<List<KeySpec>> = emojiRowsFor(EmojiCategory.SMILEYS)
 }

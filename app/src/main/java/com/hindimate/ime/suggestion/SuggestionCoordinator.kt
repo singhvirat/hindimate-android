@@ -2,6 +2,7 @@ package com.hindimate.ime.suggestion
 
 import com.hindimate.core.common.AppDispatchers
 import com.hindimate.core.common.AppResult
+import com.hindimate.domain.model.IndicLanguage
 import com.hindimate.domain.model.TransliterationSuggestion
 import com.hindimate.domain.usecase.GetTransliterationSuggestionsUseCase
 import kotlinx.coroutines.CoroutineScope
@@ -25,6 +26,9 @@ class SuggestionCoordinator(
         word: String,
         context: String?,
         isSensitiveField: Boolean,
+        targetLanguage: IndicLanguage = IndicLanguage.HINDI,
+        learnedFrequencies: Map<String, Map<String, Int>> = emptyMap(),
+        adaptiveLearningEnabled: Boolean = true,
         onResult: (word: String, suggestions: List<TransliterationSuggestion>) -> Unit
     ) {
         activeJob?.cancel()
@@ -42,10 +46,20 @@ class SuggestionCoordinator(
                 val result = getSuggestionsUseCase(
                     input = word,
                     context = context,
-                    maxSuggestions = MAX_KEYBOARD_SUGGESTIONS
+                    maxSuggestions = MAX_KEYBOARD_SUGGESTIONS,
+                    targetLanguage = targetLanguage
                 )
             ) {
-                is AppResult.Success -> onResult(word, result.data)
+                is AppResult.Success -> {
+                    val ranked = AdaptiveSuggestionRanker.rerank(
+                        romanWord = word,
+                        suggestions = result.data,
+                        learnedFrequencies = learnedFrequencies,
+                        enabled = adaptiveLearningEnabled,
+                        isSensitiveField = isSensitiveField
+                    )
+                    onResult(word, ranked)
+                }
                 is AppResult.Error -> onResult(word, emptyList())
             }
         }

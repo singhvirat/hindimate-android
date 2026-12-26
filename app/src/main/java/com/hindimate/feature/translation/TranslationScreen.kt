@@ -223,8 +223,7 @@ internal fun TranslationScreenContent(
                 onValueChange = onSourceTextChanged,
                 label = when (uiState.sourceLanguage) {
                     TranslationLanguage.AUTO -> "Enter English or Hindi text"
-                    TranslationLanguage.ENGLISH -> "Enter English text"
-                    TranslationLanguage.HINDI -> "Enter Hindi text"
+                    else -> "Enter ${uiState.sourceLanguage.displayName} text"
                 },
                 placeholder = if (uiState.targetLanguage == TranslationLanguage.HINDI) {
                     "Example: I will reach home by 7 PM."
@@ -350,6 +349,8 @@ internal fun TranslationScreenContent(
             Spacer(modifier = Modifier.height(spacing.lg))
 
             OfflineModelBanner(
+                sourceLanguage = uiState.sourceLanguage,
+                targetLanguage = uiState.targetLanguage,
                 offlineModelsReady = uiState.offlineModelsReady,
                 isDownloading = uiState.isDownloadingModels,
                 onDownloadClick = onDownloadOfflineModels
@@ -368,11 +369,30 @@ internal fun TranslationScreenContent(
 
 @Composable
 private fun OfflineModelBanner(
+    sourceLanguage: TranslationLanguage,
+    targetLanguage: TranslationLanguage,
     offlineModelsReady: Boolean?,
     isDownloading: Boolean,
     onDownloadClick: () -> Unit
 ) {
     val spacing = HindiMateTheme.spacing
+    val effectiveSource = if (sourceLanguage == TranslationLanguage.AUTO) {
+        if (targetLanguage == TranslationLanguage.ENGLISH) {
+            TranslationLanguage.HINDI
+        } else {
+            TranslationLanguage.ENGLISH
+        }
+    } else {
+        sourceLanguage
+    }
+    val isEnglishHindiPair =
+        (effectiveSource == TranslationLanguage.ENGLISH && targetLanguage == TranslationLanguage.HINDI) ||
+            (effectiveSource == TranslationLanguage.HINDI && targetLanguage == TranslationLanguage.ENGLISH)
+    val pairLabel = if (isEnglishHindiPair) {
+        "English & Hindi"
+    } else {
+        "${effectiveSource.displayName} & ${targetLanguage.displayName}"
+    }
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium,
@@ -402,8 +422,8 @@ private fun OfflineModelBanner(
                 Spacer(modifier = Modifier.width(spacing.sm))
                 Text(
                     text = when (offlineModelsReady) {
-                        true -> "Offline English & Hindi packs ready"
-                        false -> "Offline packs not downloaded yet"
+                        true -> "Offline $pairLabel packs ready"
+                        false -> "Offline $pairLabel packs not downloaded yet"
                         null -> "Checking offline translation packs..."
                     },
                     style = MaterialTheme.typography.titleMedium,
@@ -413,7 +433,7 @@ private fun OfflineModelBanner(
             if (offlineModelsReady == false) {
                 Spacer(modifier = Modifier.height(spacing.xs))
                 Text(
-                    text = "Download once (~30 MB) so English ↔ Hindi translation works without internet.",
+                    text = "Download once (~30 MB) so $pairLabel translation works without internet.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

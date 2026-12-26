@@ -1,11 +1,20 @@
 package com.hindimate.core.preferences
 
+import com.hindimate.domain.model.IndicLanguage
 import com.hindimate.domain.model.InputScriptMode
 
 enum class AppThemeMode {
     SYSTEM,
     LIGHT,
     DARK
+}
+
+enum class KeyboardThemeStyle(val label: String) {
+    MATCH_APP("Match App"),
+    LIGHT("Editorial Light"),
+    MIDNIGHT_NAVY("Midnight Navy"),
+    AMOLED_DARK("AMOLED Black"),
+    DARK("Classic Dark")
 }
 
 enum class KeyboardHeightMode(val keyHeightDp: Int, val label: String) {
@@ -31,12 +40,17 @@ enum class NotificationFilterMode(val label: String, val description: String) {
 
 data class AppFoundationPreferences(
     val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
+    val keyboardThemeStyle: KeyboardThemeStyle = KeyboardThemeStyle.MATCH_APP,
     val onboardingCompleted: Boolean = false,
     val defaultScriptMode: InputScriptMode = InputScriptMode.HINGLISH_TO_HINDI,
+    val indicLanguage: IndicLanguage = IndicLanguage.HINDI,
     val hapticsEnabled: Boolean = true,
     val soundEnabled: Boolean = false,
     val suggestionsEnabled: Boolean = true,
     val autoCapitalizeEnabled: Boolean = true,
+    val doubleSpacePeriodEnabled: Boolean = true,
+    val adaptiveLearningEnabled: Boolean = true,
+    val adaptiveWordFrequencies: Map<String, Map<String, Int>> = emptyMap(),
     val keyboardHeightMode: KeyboardHeightMode = KeyboardHeightMode.NORMAL,
     val showNumberRow: Boolean = false,
     val historyEnabled: Boolean = true,

@@ -100,12 +100,14 @@ class TranslationViewModel @Inject constructor(
 
     fun onSourceLanguageSelected(language: TranslationLanguage) {
         _uiState.update { current ->
-            val adjustedTarget = when {
-                language == current.targetLanguage && language == TranslationLanguage.ENGLISH ->
+            val adjustedTarget = if (language == current.targetLanguage) {
+                if (language == TranslationLanguage.ENGLISH) {
                     TranslationLanguage.HINDI
-                language == current.targetLanguage && language == TranslationLanguage.HINDI ->
+                } else {
                     TranslationLanguage.ENGLISH
-                else -> current.targetLanguage
+                }
+            } else {
+                current.targetLanguage
             }
             current.copy(
                 sourceLanguage = language,
@@ -113,14 +115,18 @@ class TranslationViewModel @Inject constructor(
                 errorMessage = null
             )
         }
+        refreshOfflineModelStatus()
     }
 
     fun onTargetLanguageSelected(language: TranslationLanguage) {
         if (language == TranslationLanguage.AUTO) return
         _uiState.update { current ->
             val adjustedSource = if (current.sourceLanguage == language) {
-                if (language == TranslationLanguage.HINDI) TranslationLanguage.ENGLISH
-                else TranslationLanguage.HINDI
+                if (language == TranslationLanguage.ENGLISH) {
+                    TranslationLanguage.HINDI
+                } else {
+                    TranslationLanguage.ENGLISH
+                }
             } else {
                 current.sourceLanguage
             }
@@ -130,6 +136,7 @@ class TranslationViewModel @Inject constructor(
                 errorMessage = null
             )
         }
+        refreshOfflineModelStatus()
     }
 
     fun onSwapLanguages() {
@@ -248,13 +255,11 @@ class TranslationViewModel @Inject constructor(
     }
 
     fun onDownloadOfflineModels() {
+        val (sourceCode, targetCode) = effectiveOfflinePair()
         viewModelScope.launch {
             _uiState.update { it.copy(isDownloadingModels = true, errorMessage = null) }
             when (
-                val result = translationRepository.downloadOfflineModels(
-                    TranslationLanguage.ENGLISH.code,
-                    TranslationLanguage.HINDI.code
-                )
+                val result = translationRepository.downloadOfflineModels(sourceCode, targetCode)
             ) {
                 is AppResult.Success -> {
                     _uiState.update { it.copy(isDownloadingModels = false, offlineModelsReady = true) }
@@ -272,10 +277,27 @@ class TranslationViewModel @Inject constructor(
     }
 
     fun refreshOfflineModelStatus() {
+        val (sourceCode, targetCode) = effectiveOfflinePair()
         viewModelScope.launch {
-            val enReady = translationRepository.isOfflineModelReady(TranslationLanguage.ENGLISH.code)
-            val hiReady = translationRepository.isOfflineModelReady(TranslationLanguage.HINDI.code)
-            _uiState.update { it.copy(offlineModelsReady = enReady && hiReady) }
+            val sourceReady = translationRepository.isOfflineModelReady(sourceCode)
+            val targetReady = translationRepository.isOfflineModelReady(targetCode)
+            _uiState.update { it.copy(offlineModelsReady = sourceReady && targetReady) }
         }
+    }
+
+    private fun effectiveOfflinePair(
+        source: TranslationLanguage = _uiState.value.sourceLanguage,
+        target: TranslationLanguage = _uiState.value.targetLanguage
+    ): Pair<String, String> {
+        val effSource = if (source == TranslationLanguage.AUTO) {
+            if (target == TranslationLanguage.ENGLISH) {
+                TranslationLanguage.HINDI
+            } else {
+                TranslationLanguage.ENGLISH
+            }
+        } else {
+            source
+        }
+        return effSource.code to target.code
     }
 }

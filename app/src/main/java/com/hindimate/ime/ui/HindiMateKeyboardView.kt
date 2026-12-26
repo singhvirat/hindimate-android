@@ -29,6 +29,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.hindimate.R
 import com.hindimate.core.preferences.KeyboardHeightMode
+import com.hindimate.core.preferences.KeyboardThemeStyle
 import com.hindimate.domain.model.InputScriptMode
 import com.hindimate.domain.model.TransliterationSuggestion
 import com.hindimate.ime.KeyboardLayer
@@ -57,8 +58,10 @@ class HindiMateKeyboardView(
         fun onShift(doubleTap: Boolean)
         fun onToggleScriptMode()
         fun onSwitchLayer(layer: KeyboardLayer)
+        fun onSelectEmojiCategory(category: EmojiCategory)
         fun onSuggestionClick(suggestion: TransliterationSuggestion)
         fun onEmojiClick(emoji: String)
+        fun onVoiceInput()
         fun onSwitchKeyboard()
         fun onOpenSettings()
     }
@@ -77,6 +80,7 @@ class HindiMateKeyboardView(
     private val languagePill: TextView
     private val suggestionScroll: HorizontalScrollView
     private val suggestionRow: LinearLayout
+    private val micButton: TextView
     private val settingsButton: TextView
     private val keysContainer: LinearLayout
 
@@ -88,6 +92,8 @@ class HindiMateKeyboardView(
 
     private var currentState = KeyboardState()
     private var renderedLayer: KeyboardLayer? = null
+    private var renderedEmojiCategory: EmojiCategory? = null
+    private var renderedThemeStyle: KeyboardThemeStyle? = null
     private var renderedDarkTheme: Boolean? = null
     private var renderedHeightMode: KeyboardHeightMode? = null
     private var renderedShowNumberRow: Boolean? = null
@@ -141,11 +147,23 @@ class HindiMateKeyboardView(
         }
         suggestionScroll.addView(suggestionRow)
 
+        micButton = TextView(context).apply {
+            text = "🎤"
+            textSize = 15.5f
+            gravity = Gravity.CENTER
+            setPadding(dp(8), dp(4), dp(8), dp(4))
+            contentDescription = context.getString(R.string.voice_typing_cd)
+            setOnClickListener {
+                emitFeedback(this)
+                listener.onVoiceInput()
+            }
+        }
+
         settingsButton = TextView(context).apply {
             text = "⚙"
             textSize = 17f
             gravity = Gravity.CENTER
-            setPadding(dp(10), dp(4), dp(10), dp(4))
+            setPadding(dp(8), dp(4), dp(10), dp(4))
             contentDescription = "Keyboard settings"
             setOnClickListener {
                 emitFeedback(this)
@@ -155,6 +173,7 @@ class HindiMateKeyboardView(
 
         stripContainer.addView(languagePill)
         stripContainer.addView(suggestionScroll)
+        stripContainer.addView(micButton)
         stripContainer.addView(settingsButton)
 
         keysContainer = LinearLayout(context).apply {
@@ -188,24 +207,27 @@ class HindiMateKeyboardView(
 
     fun render(state: KeyboardState) {
         currentState = state
-        val palette = if (state.isDarkTheme) KeyboardThemePalette.Dark else KeyboardThemePalette.Light
+        val palette = KeyboardThemePalette.resolve(state.themeStyle, state.isDarkTheme)
 
         setBackgroundColor(palette.background)
         stripContainer.setBackgroundColor(palette.stripBackground)
+        micButton.setTextColor(palette.secondaryHintText)
         settingsButton.setTextColor(palette.secondaryHintText)
 
-        val isHindiMode = state.scriptMode == InputScriptMode.HINGLISH_TO_HINDI
-        languagePill.text = if (isHindiMode) "हिं" else "EN"
+        val isIndicMode = state.scriptMode == InputScriptMode.HINGLISH_TO_HINDI
+        languagePill.text = if (isIndicMode) state.indicLanguage.shortBadge else "EN"
         languagePill.setTextColor(
-            if (isHindiMode) palette.primaryAccentText else palette.functionalKeyText
+            if (isIndicMode) palette.primaryAccentText else palette.functionalKeyText
         )
         languagePill.background = roundedRippleDrawable(
-            fillColor = if (isHindiMode) palette.primaryAccentBackground else palette.functionalKeyBackground,
+            fillColor = if (isIndicMode) palette.primaryAccentBackground else palette.functionalKeyBackground,
             rippleColor = palette.keyRipple,
             radiusDp = 14f
         )
 
         val needsRebuild = renderedLayer != state.layer ||
+            (state.layer == KeyboardLayer.EMOJI && renderedEmojiCategory != state.emojiCategory) ||
+            renderedThemeStyle != state.themeStyle ||
             renderedDarkTheme != state.isDarkTheme ||
             renderedHeightMode != state.keyboardHeightMode ||
             renderedShowNumberRow != state.showNumberRow
@@ -214,6 +236,8 @@ class HindiMateKeyboardView(
             dismissPreview()
             rebuildKeys(state, palette)
             renderedLayer = state.layer
+            renderedEmojiCategory = state.emojiCategory
+            renderedThemeStyle = state.themeStyle
             renderedDarkTheme = state.isDarkTheme
             renderedHeightMode = state.keyboardHeightMode
             renderedShowNumberRow = state.showNumberRow
@@ -231,7 +255,7 @@ class HindiMateKeyboardView(
             KeyboardLayer.ALPHA -> KeyboardLayouts.alphaRowsWithOptionalNumbers(state.showNumberRow)
             KeyboardLayer.SYMBOLS_PRIMARY -> KeyboardLayouts.symbolsPrimaryRows
             KeyboardLayer.SYMBOLS_SECONDARY -> KeyboardLayouts.symbolsSecondaryRows
-            KeyboardLayer.EMOJI -> KeyboardLayouts.emojiRows
+            KeyboardLayer.EMOJI -> KeyboardLayouts.emojiRowsFor(state.emojiCategory)
         }
 
         val baseHeightDp = state.keyboardHeightMode.keyHeightDp
@@ -791,12 +815,11 @@ class HindiMateKeyboardView(
                     cap.background = tactileKeyDrawable(fill, pressedFill, palette.keyShadow)
                 }
                 is KeySpec.Space -> {
-                    cap.mainLabel.text = if (state.isSensitiveField) {
-                        "HindiMate • Private"
-                    } else if (state.scriptMode == InputScriptMode.HINGLISH_TO_HINDI) {
-                        "HindiMate • Hinglish"
-                    } else {
-                        "HindiMate • English"
+                    cap.mainLabel.text = when {
+                        state.isSensitiveField -> context.getString(R.string.space_private)
+                        state.scriptMode == InputScriptMode.HINGLISH_TO_HINDI ->
+                            context.getString(R.string.space_indic_format, state.indicLanguage.displayName)
+                        else -> context.getString(R.string.space_english)
                     }
                 }
                 is KeySpec.Enter -> {
@@ -827,8 +850,66 @@ class HindiMateKeyboardView(
             return
         }
 
-        if (state.shouldShowSuggestions && state.suggestions.isNotEmpty()) {
-            state.suggestions.forEachIndexed { index, suggestion ->
+        if (state.layer == KeyboardLayer.EMOJI) {
+            val abcBtn = TextView(context).apply {
+                text = "ABC"
+                textSize = 12.5f
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(palette.functionalKeyText)
+                setPadding(dp(10), dp(5), dp(10), dp(5))
+                layoutParams = LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
+                    marginEnd = dp(6)
+                }
+                background = roundedRippleDrawable(palette.functionalKeyBackground, palette.keyRipple, 10f)
+                setOnClickListener {
+                    emitFeedback(this)
+                    listener.onSwitchLayer(KeyboardLayer.ALPHA)
+                }
+            }
+            suggestionRow.addView(abcBtn)
+
+            EmojiCategory.entries.forEach { category ->
+                val isSelected = category == state.emojiCategory
+                val catChip = TextView(context).apply {
+                    text = context.getString(R.string.emoji_cat_format, category.icon, category.label)
+                    textSize = 12.5f
+                    typeface = if (isSelected) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+                    setTextColor(if (isSelected) palette.primaryAccentText else palette.suggestionText)
+                    setPadding(dp(10), dp(5), dp(10), dp(5))
+                    layoutParams = LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
+                        marginEnd = dp(6)
+                    }
+                    background = if (isSelected) {
+                        roundedRippleDrawable(
+                            fillColor = palette.primaryAccentBackground,
+                            rippleColor = palette.keyRipple,
+                            radiusDp = 12f
+                        )
+                    } else {
+                        roundedRippleDrawable(
+                            fillColor = palette.suggestionChipBackground,
+                            rippleColor = palette.keyRipple,
+                            radiusDp = 12f
+                        )
+                    }
+                    setOnClickListener {
+                        emitFeedback(this)
+                        listener.onSelectEmojiCategory(category)
+                    }
+                }
+                suggestionRow.addView(catChip)
+            }
+            return
+        }
+
+        val activeSuggestions = when {
+            state.shouldShowSuggestions && state.suggestions.isNotEmpty() -> state.suggestions
+            state.shouldShowSuggestions && state.nextWordSuggestions.isNotEmpty() -> state.nextWordSuggestions
+            else -> emptyList()
+        }
+
+        if (activeSuggestions.isNotEmpty()) {
+            activeSuggestions.forEachIndexed { index, suggestion ->
                 val isPrimary = index == 0
                 val chip = TextView(context).apply {
                     text = suggestion.converted
@@ -867,7 +948,7 @@ class HindiMateKeyboardView(
         }
 
         val emojiToggle = TextView(context).apply {
-            text = if (state.layer == KeyboardLayer.EMOJI) "ABC" else "☺ Emoji"
+            text = context.getString(R.string.emoji_strip_button)
             textSize = 13f
             setTextColor(palette.functionalKeyText)
             setPadding(dp(10), dp(5), dp(10), dp(5))
@@ -877,17 +958,16 @@ class HindiMateKeyboardView(
             background = roundedRippleDrawable(palette.suggestionChipBackground, palette.keyRipple, 12f)
             setOnClickListener {
                 emitFeedback(this)
-                val target = if (state.layer == KeyboardLayer.EMOJI) KeyboardLayer.ALPHA else KeyboardLayer.EMOJI
-                listener.onSwitchLayer(target)
+                listener.onSwitchLayer(KeyboardLayer.EMOJI)
             }
         }
         suggestionRow.addView(emojiToggle)
 
         val hintLabel = TextView(context).apply {
             text = if (state.scriptMode == InputScriptMode.HINGLISH_TO_HINDI) {
-                "Type Hinglish • Swipe Space for cursor"
+                context.getString(R.string.strip_hint_indic, state.indicLanguage.displayName)
             } else {
-                "English mode • Swipe Space for cursor"
+                context.getString(R.string.strip_hint_english)
             }
             textSize = 12.5f
             setTextColor(palette.secondaryHintText)

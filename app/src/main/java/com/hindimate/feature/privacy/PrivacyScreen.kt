@@ -28,6 +28,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -44,6 +45,7 @@ import com.hindimate.core.designsystem.component.SettingsItem
 import com.hindimate.core.designsystem.icon.HindiMateIcons
 import com.hindimate.core.designsystem.theme.HindiMateTheme
 import com.hindimate.notifications.NotificationPermissionHelper
+import kotlinx.coroutines.launch
 
 @Composable
 fun PrivacyScreen(
@@ -51,12 +53,15 @@ fun PrivacyScreen(
     onHistoryEnabledChange: (Boolean) -> Unit,
     onNavigateToNotificationTranslation: () -> Unit,
     onNavigateBack: () -> Unit,
+    learnedWordCount: Int = 0,
+    onClearAdaptiveWordSelections: () -> Unit = {},
     viewModel: PrivacyViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
     var notificationAccessGranted by remember {
         mutableStateOf(NotificationPermissionHelper.isNotificationAccessGranted(context))
     }
@@ -82,9 +87,16 @@ fun PrivacyScreen(
     PrivacyScreenContent(
         uiState = uiState,
         historyEnabled = historyEnabled,
+        learnedWordCount = learnedWordCount,
         notificationAccessGranted = notificationAccessGranted,
         snackbarHostState = snackbarHostState,
         onHistoryEnabledChange = onHistoryEnabledChange,
+        onClearAdaptiveWordSelections = {
+            onClearAdaptiveWordSelections()
+            scope.launch {
+                snackbarHostState.showSnackbar("Cleared learned keyboard word rankings")
+            }
+        },
         onDeleteAllHistory = viewModel::onDeleteAllHistory,
         onNavigateToNotificationTranslation = onNavigateToNotificationTranslation,
         onNavigateBack = onNavigateBack
@@ -100,7 +112,9 @@ internal fun PrivacyScreenContent(
     onHistoryEnabledChange: (Boolean) -> Unit,
     onDeleteAllHistory: () -> Unit,
     onNavigateToNotificationTranslation: () -> Unit,
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
+    learnedWordCount: Int = 0,
+    onClearAdaptiveWordSelections: () -> Unit = {}
 ) {
     val spacing = HindiMateTheme.spacing
     val brand = HindiMateTheme.brand
@@ -247,6 +261,16 @@ internal fun PrivacyScreenContent(
                 text = "Delete All Translation History (${uiState.savedHistoryCount})",
                 onClick = { showConfirmDelete = true },
                 enabled = uiState.savedHistoryCount > 0,
+                leadingIcon = HindiMateIcons.DeleteSweep,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Spacer(modifier = Modifier.height(spacing.sm))
+
+            SecondaryButton(
+                text = "Reset Learned Keyboard Words ($learnedWordCount)",
+                onClick = onClearAdaptiveWordSelections,
+                enabled = learnedWordCount > 0,
                 leadingIcon = HindiMateIcons.DeleteSweep,
                 modifier = Modifier.fillMaxWidth()
             )

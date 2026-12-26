@@ -14,6 +14,7 @@ import com.hindimate.app.navigation.HindiMateAppShell
 import com.hindimate.app.share.ShareIntentParser
 import com.hindimate.core.designsystem.theme.HindiMateTheme
 import com.hindimate.core.preferences.AppThemeMode
+import com.hindimate.notifications.TranslatedNotificationNotifier
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
@@ -31,6 +32,9 @@ class MainActivity : ComponentActivity() {
 
         if (savedInstanceState == null) {
             ShareIntentParser.fromIntent(intent)?.let(mainViewModel::onIncomingShare)
+            if (intent?.getBooleanExtra(TranslatedNotificationNotifier.EXTRA_OPEN_NOTIFICATIONS, false) == true) {
+                mainViewModel.onOpenNotificationsFromShade()
+            }
         }
 
         enableEdgeToEdge()
@@ -38,6 +42,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val uiState by mainViewModel.uiState.collectAsStateWithLifecycle()
             val pendingShareEvent by mainViewModel.pendingShareEvent.collectAsStateWithLifecycle()
+            val pendingOpenNotificationsEvent by mainViewModel.pendingOpenNotificationsEvent.collectAsStateWithLifecycle()
             val darkTheme = when (uiState.themeMode) {
                 AppThemeMode.SYSTEM -> isSystemInDarkTheme()
                 AppThemeMode.LIGHT -> false
@@ -51,13 +56,20 @@ class MainActivity : ComponentActivity() {
                         preferences = uiState.preferences,
                         pendingShareEvent = pendingShareEvent,
                         onConsumeShareEvent = mainViewModel::consumeIncomingShare,
+                        pendingOpenNotificationsEvent = pendingOpenNotificationsEvent,
+                        onConsumeOpenNotificationsEvent = mainViewModel::consumeOpenNotificationsEvent,
                         onCompleteOnboarding = mainViewModel::completeOnboarding,
                         onThemeModeChange = mainViewModel::setThemeMode,
+                        onKeyboardThemeStyleChange = mainViewModel::setKeyboardThemeStyle,
                         onDefaultScriptModeChange = mainViewModel::setDefaultScriptMode,
+                        onIndicLanguageChange = mainViewModel::setIndicLanguage,
                         onHapticsEnabledChange = mainViewModel::setHapticsEnabled,
                         onSoundEnabledChange = mainViewModel::setSoundEnabled,
                         onSuggestionsEnabledChange = mainViewModel::setSuggestionsEnabled,
                         onAutoCapitalizeEnabledChange = mainViewModel::setAutoCapitalizeEnabled,
+                        onDoubleSpacePeriodEnabledChange = mainViewModel::setDoubleSpacePeriodEnabled,
+                        onAdaptiveLearningEnabledChange = mainViewModel::setAdaptiveLearningEnabled,
+                        onClearAdaptiveWordSelections = mainViewModel::clearAdaptiveWordSelections,
                         onKeyboardHeightModeChange = mainViewModel::setKeyboardHeightMode,
                         onShowNumberRowChange = mainViewModel::setShowNumberRow,
                         onHistoryEnabledChange = mainViewModel::setHistoryEnabled,
@@ -77,5 +89,8 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         ShareIntentParser.fromIntent(intent)?.let(mainViewModel::onIncomingShare)
+        if (intent.getBooleanExtra(TranslatedNotificationNotifier.EXTRA_OPEN_NOTIFICATIONS, false)) {
+            mainViewModel.onOpenNotificationsFromShade()
+        }
     }
 }

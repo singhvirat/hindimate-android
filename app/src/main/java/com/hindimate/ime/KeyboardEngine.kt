@@ -2,21 +2,30 @@ package com.hindimate.ime
 
 import android.view.inputmethod.EditorInfo
 import com.hindimate.core.preferences.KeyboardHeightMode
+import com.hindimate.core.preferences.KeyboardThemeStyle
+import com.hindimate.domain.model.IndicLanguage
 import com.hindimate.domain.model.InputScriptMode
 import com.hindimate.domain.model.TransliterationSuggestion
 import com.hindimate.ime.input.InputConnectionBridge
+import com.hindimate.ime.suggestion.NextWordPredictor
+import com.hindimate.ime.ui.EmojiCategory
 
 /**
  * Pure state-transition and InputConnection engine for the HindiMate keyboard.
- * Designed for deterministic unit testing without Android View dependencies.
+ * Supports multi-language transliteration, double-space period, next-word predictions,
+ * adaptive preference callbacks, and emoji category management.
  */
 class KeyboardEngine(
     private val inputBridge: InputConnectionBridge,
     private val onRequestSuggestions: (word: String, context: String?) -> Unit,
-    private val onCancelSuggestions: () -> Unit
+    private val onCancelSuggestions: () -> Unit,
+    private val onCommitAdaptedWord: (romanWord: String, chosenConverted: String) -> Unit = { _, _ -> },
+    private val clockMs: () -> Long = { System.currentTimeMillis() }
 ) {
     var state: KeyboardState = KeyboardState()
         private set
+
+    private var lastSpaceCommitAtMs: Long = 0L
 
     fun updatePreferences(
         defaultScriptMode: InputScriptMode,
@@ -26,19 +35,26 @@ class KeyboardEngine(
         autoCapitalizeEnabled: Boolean,
         keyboardHeightMode: KeyboardHeightMode = KeyboardHeightMode.NORMAL,
         showNumberRow: Boolean = false,
+        themeStyle: KeyboardThemeStyle = KeyboardThemeStyle.MATCH_APP,
+        doubleSpacePeriodEnabled: Boolean = true,
+        indicLanguage: IndicLanguage = IndicLanguage.HINDI,
         isDarkTheme: Boolean,
         applyDefaultScript: Boolean = false
     ): KeyboardState {
         state = state.copy(
             scriptMode = if (applyDefaultScript) defaultScriptMode else state.scriptMode,
+            indicLanguage = indicLanguage,
             hapticsEnabled = hapticsEnabled,
             soundEnabled = soundEnabled,
             suggestionsEnabled = suggestionsEnabled,
             autoCapitalizeEnabled = autoCapitalizeEnabled,
+            doubleSpacePeriodEnabled = doubleSpacePeriodEnabled,
             keyboardHeightMode = keyboardHeightMode,
             showNumberRow = showNumberRow,
+            themeStyle = themeStyle,
             isDarkTheme = isDarkTheme,
-            suggestions = if (!suggestionsEnabled) emptyList() else state.suggestions
+            suggestions = if (!suggestionsEnabled) emptyList() else state.suggestions,
+            nextWordSuggestions = if (!suggestionsEnabled) emptyList() else state.nextWordSuggestions
         )
         return state
     }
@@ -48,9 +64,11 @@ class KeyboardEngine(
         isNumericOnly: Boolean,
         imeAction: Int,
         isMultiLine: Boolean,
-        defaultScriptMode: InputScriptMode
+        defaultScriptMode: InputScriptMode,
+        indicLanguage: IndicLanguage = state.indicLanguage
     ): KeyboardState {
         onCancelSuggestions()
+        lastSpaceCommitAtMs = 0L
         val initialLayer = if (isNumericOnly) KeyboardLayer.SYMBOLS_PRIMARY else KeyboardLayer.ALPHA
         val shouldCap = !isSensitiveField &&
             !isNumericOnly &&
@@ -61,8 +79,10 @@ class KeyboardEngine(
             layer = initialLayer,
             shiftState = if (shouldCap) ShiftState.ONCE else ShiftState.OFF,
             scriptMode = defaultScriptMode,
+            indicLanguage = indicLanguage,
             composingWord = "",
             suggestions = emptyList(),
+            nextWordSuggestions = emptyList(),
             isSensitiveField = isSensitiveField,
             isNumericInputOnly = isNumericOnly,
             imeAction = imeAction,
@@ -73,15 +93,18 @@ class KeyboardEngine(
 
     fun onFinishInput(): KeyboardState {
         onCancelSuggestions()
+        lastSpaceCommitAtMs = 0L
         state = state.copy(
             composingWord = "",
-            suggestions = emptyList()
+            suggestions = emptyList(),
+            nextWordSuggestions = emptyList()
         )
         return state
     }
 
     fun onCharacter(rawChar: String): KeyboardState {
         if (rawChar.isEmpty()) return state
+        lastSpaceCommitAtMs = 0L
 
         val effectiveChar = if (state.layer == KeyboardLayer.ALPHA && state.isShifted && rawChar.length == 1 && rawChar[0].isLetter()) {
             rawChar.uppercase()
@@ -102,20 +125,25 @@ class KeyboardEngine(
             val nextShift = if (state.shiftState == ShiftState.ONCE) ShiftState.OFF else state.shiftState
             state = state.copy(
                 composingWord = updatedWord,
-                shiftState = nextShift
+                shiftState = nextShift,
+                nextWordSuggestions = emptyList()
             )
             if (state.shouldShowSuggestions) {
                 onRequestSuggestions(updatedWord, extractPrecedingContext(updatedWord))
             }
         } else {
-            // If user typed punctuation while composing Hinglish word, auto-commit top suggestion first
             if (state.composingWord.isNotEmpty()) {
                 val resolved = bestCandidateOrComposing()
                 inputBridge.commitText(resolved + effectiveChar, 1)
-                state = state.copy(composingWord = "", suggestions = emptyList())
+                state = state.copy(
+                    composingWord = "",
+                    suggestions = emptyList(),
+                    nextWordSuggestions = emptyList()
+                )
                 onCancelSuggestions()
             } else {
                 inputBridge.commitText(effectiveChar, 1)
+                state = state.copy(nextWordSuggestions = emptyList())
             }
             updateAutoCapAfterCommit(effectiveChar)
         }
@@ -123,24 +151,46 @@ class KeyboardEngine(
     }
 
     fun onSpace(): KeyboardState {
+        val now = clockMs()
         if (state.composingWord.isNotEmpty()) {
             val resolved = bestCandidateOrComposing()
             inputBridge.commitText("$resolved ", 1)
             onCancelSuggestions()
-            state = state.copy(composingWord = "", suggestions = emptyList())
+            lastSpaceCommitAtMs = now
+            val nextWords = predictNextWordsIfAllowed(resolved)
+            state = state.copy(
+                composingWord = "",
+                suggestions = emptyList(),
+                nextWordSuggestions = nextWords
+            )
+        } else if (shouldConvertDoubleSpaceToPeriod(now)) {
+            val terminator = resolveSentenceTerminator()
+            inputBridge.deleteBackward(1)
+            inputBridge.commitText("$terminator ", 1)
+            lastSpaceCommitAtMs = 0L
+            state = state.copy(nextWordSuggestions = emptyList())
         } else {
+            val before = inputBridge.getTextBeforeCursor(2)
+            val allowSecondTapWindow = before.isNotEmpty() && !before.last().isWhitespace()
             inputBridge.commitText(" ", 1)
+            lastSpaceCommitAtMs = if (allowSecondTapWindow) now else 0L
+            state = state.copy(nextWordSuggestions = emptyList())
         }
         updateAutoCapAfterCommit(" ")
         return state
     }
 
     fun onBackspace(): KeyboardState {
+        lastSpaceCommitAtMs = 0L
         val selected = inputBridge.getSelectedText()
         if (selected.isNotEmpty()) {
             inputBridge.deleteBackward(1)
             onCancelSuggestions()
-            state = state.copy(composingWord = "", suggestions = emptyList())
+            state = state.copy(
+                composingWord = "",
+                suggestions = emptyList(),
+                nextWordSuggestions = emptyList()
+            )
             return state
         }
 
@@ -150,26 +200,36 @@ class KeyboardEngine(
                 inputBridge.setComposingText("", 1)
                 inputBridge.finishComposingText()
                 onCancelSuggestions()
-                state = state.copy(composingWord = "", suggestions = emptyList())
+                state = state.copy(
+                    composingWord = "",
+                    suggestions = emptyList(),
+                    nextWordSuggestions = emptyList()
+                )
             } else {
                 inputBridge.setComposingText(updatedWord, 1)
-                state = state.copy(composingWord = updatedWord)
+                state = state.copy(composingWord = updatedWord, nextWordSuggestions = emptyList())
                 if (state.shouldShowSuggestions) {
                     onRequestSuggestions(updatedWord, extractPrecedingContext(updatedWord))
                 }
             }
         } else {
             inputBridge.deleteBackward(1)
+            state = state.copy(nextWordSuggestions = emptyList())
         }
         return state
     }
 
     fun onDeleteWord(): KeyboardState {
+        lastSpaceCommitAtMs = 0L
         if (state.composingWord.isNotEmpty()) {
             inputBridge.setComposingText("", 1)
             inputBridge.finishComposingText()
             onCancelSuggestions()
-            state = state.copy(composingWord = "", suggestions = emptyList())
+            state = state.copy(
+                composingWord = "",
+                suggestions = emptyList(),
+                nextWordSuggestions = emptyList()
+            )
             return state
         }
         val before = inputBridge.getTextBeforeCursor(40)
@@ -184,26 +244,41 @@ class KeyboardEngine(
             val codePointCount = slice.codePointCount(0, slice.length).coerceAtLeast(1)
             inputBridge.deleteBackward(codePointCount)
         }
+        state = state.copy(nextWordSuggestions = emptyList())
         return state
     }
 
     fun onCursorMove(deltaSteps: Int): KeyboardState {
         if (deltaSteps == 0) return state
+        lastSpaceCommitAtMs = 0L
         if (state.composingWord.isNotEmpty()) {
             inputBridge.finishComposingText()
             onCancelSuggestions()
-            state = state.copy(composingWord = "", suggestions = emptyList())
+            state = state.copy(
+                composingWord = "",
+                suggestions = emptyList(),
+                nextWordSuggestions = emptyList()
+            )
+        } else if (state.nextWordSuggestions.isNotEmpty()) {
+            state = state.copy(nextWordSuggestions = emptyList())
         }
         inputBridge.moveCursor(deltaSteps)
         return state
     }
 
     fun onEnter(): KeyboardState {
+        lastSpaceCommitAtMs = 0L
         if (state.composingWord.isNotEmpty()) {
             val resolved = bestCandidateOrComposing()
             inputBridge.commitText(resolved, 1)
             onCancelSuggestions()
-            state = state.copy(composingWord = "", suggestions = emptyList())
+            state = state.copy(
+                composingWord = "",
+                suggestions = emptyList(),
+                nextWordSuggestions = emptyList()
+            )
+        } else if (state.nextWordSuggestions.isNotEmpty()) {
+            state = state.copy(nextWordSuggestions = emptyList())
         }
 
         val action = state.imeAction
@@ -224,20 +299,50 @@ class KeyboardEngine(
 
     fun onSuggestionSelected(suggestion: TransliterationSuggestion): KeyboardState {
         if (state.isSensitiveField) return state
-        inputBridge.commitText(suggestion.converted, 1)
-        onCancelSuggestions()
-        state = state.copy(composingWord = "", suggestions = emptyList())
+        lastSpaceCommitAtMs = 0L
+        val wasComposing = state.composingWord
+        if (wasComposing.isNotEmpty()) {
+            inputBridge.commitText(suggestion.converted, 1)
+            onCommitAdaptedWord(wasComposing, suggestion.converted)
+            onCancelSuggestions()
+            val nextWords = predictNextWordsIfAllowed(suggestion.converted)
+            state = state.copy(
+                composingWord = "",
+                suggestions = emptyList(),
+                nextWordSuggestions = nextWords
+            )
+        } else {
+            // Next-word prediction chip tapped
+            val before = inputBridge.getTextBeforeCursor(2)
+            val prefix = if (before.isNotEmpty() && !before.last().isWhitespace()) " " else ""
+            inputBridge.commitText("$prefix${suggestion.converted} ", 1)
+            val nextWords = predictNextWordsIfAllowed(suggestion.converted)
+            state = state.copy(
+                suggestions = emptyList(),
+                nextWordSuggestions = nextWords
+            )
+        }
         return state
     }
 
     fun onEmojiSelected(emoji: String): KeyboardState {
+        lastSpaceCommitAtMs = 0L
         if (state.composingWord.isNotEmpty()) {
             inputBridge.commitText(bestCandidateOrComposing() + emoji, 1)
             onCancelSuggestions()
-            state = state.copy(composingWord = "", suggestions = emptyList())
+            state = state.copy(
+                composingWord = "",
+                suggestions = emptyList(),
+                nextWordSuggestions = emptyList()
+            )
         } else {
             inputBridge.commitText(emoji, 1)
         }
+        return state
+    }
+
+    fun onSelectEmojiCategory(category: EmojiCategory): KeyboardState {
+        state = state.copy(emojiCategory = category)
         return state
     }
 
@@ -252,6 +357,7 @@ class KeyboardEngine(
     }
 
     fun onToggleScriptMode(): KeyboardState {
+        lastSpaceCommitAtMs = 0L
         if (state.composingWord.isNotEmpty()) {
             inputBridge.finishComposingText()
         }
@@ -265,16 +371,22 @@ class KeyboardEngine(
             scriptMode = nextMode,
             layer = KeyboardLayer.ALPHA,
             composingWord = "",
-            suggestions = emptyList()
+            suggestions = emptyList(),
+            nextWordSuggestions = emptyList()
         )
         return state
     }
 
     fun onSwitchLayer(targetLayer: KeyboardLayer): KeyboardState {
+        lastSpaceCommitAtMs = 0L
         if (state.composingWord.isNotEmpty() && targetLayer != KeyboardLayer.ALPHA) {
             inputBridge.commitText(bestCandidateOrComposing(), 1)
             onCancelSuggestions()
-            state = state.copy(composingWord = "", suggestions = emptyList())
+            state = state.copy(
+                composingWord = "",
+                suggestions = emptyList(),
+                nextWordSuggestions = emptyList()
+            )
         }
         state = state.copy(layer = targetLayer)
         return state
@@ -304,9 +416,54 @@ class KeyboardEngine(
         if (cursorLeftComposing) {
             inputBridge.finishComposingText()
             onCancelSuggestions()
-            state = state.copy(composingWord = "", suggestions = emptyList())
+            state = state.copy(
+                composingWord = "",
+                suggestions = emptyList(),
+                nextWordSuggestions = emptyList()
+            )
         }
         return state
+    }
+
+    private fun shouldConvertDoubleSpaceToPeriod(nowMs: Long): Boolean {
+        if (!state.doubleSpacePeriodEnabled || state.isSensitiveField) return false
+        if (lastSpaceCommitAtMs <= 0L || (nowMs - lastSpaceCommitAtMs) > DOUBLE_SPACE_WINDOW_MS) {
+            return false
+        }
+        val before = inputBridge.getTextBeforeCursor(3)
+        if (before.length < 2 || !before.endsWith(" ")) return false
+        val charBeforeSpace = before[before.length - 2]
+        return isWordCharacter(charBeforeSpace)
+    }
+
+    private fun isWordCharacter(ch: Char): Boolean {
+        if (ch.isLetterOrDigit()) return true
+        return when (Character.getType(ch)) {
+            Character.NON_SPACING_MARK.toInt(),
+            Character.COMBINING_SPACING_MARK.toInt(),
+            Character.ENCLOSING_MARK.toInt() -> true
+            else -> false
+        }
+    }
+
+    private fun resolveSentenceTerminator(): String {
+        if (state.scriptMode == InputScriptMode.ENGLISH) return "."
+        val before = inputBridge.getTextBeforeCursor(4).trimEnd()
+        val lastChar = before.lastOrNull() ?: return state.indicLanguage.sentenceTerminator
+        return when {
+            lastChar in '\u0900'..'\u097F' -> "।" // Devanagari (Hindi / Marathi)
+            lastChar in '\u0980'..'\u09FF' -> "।" // Bengali
+            else -> "." // Latin, Gujarati, Tamil
+        }
+    }
+
+    private fun predictNextWordsIfAllowed(committedWord: String): List<TransliterationSuggestion> {
+        if (!state.shouldShowSuggestions) return emptyList()
+        return NextWordPredictor.predict(
+            lastCommittedToken = committedWord,
+            language = state.indicLanguage,
+            isSensitiveField = state.isSensitiveField
+        )
     }
 
     private fun bestCandidateOrComposing(): String {
@@ -344,5 +501,9 @@ class KeyboardEngine(
         if (trimmedEnd.isEmpty()) return true
         val lastChar = trimmedEnd.last()
         return lastChar == '.' || lastChar == '!' || lastChar == '?' || lastChar == '\n'
+    }
+
+    companion object {
+        const val DOUBLE_SPACE_WINDOW_MS = 450L
     }
 }

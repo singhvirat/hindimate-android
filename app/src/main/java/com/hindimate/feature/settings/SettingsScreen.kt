@@ -31,6 +31,8 @@ import com.hindimate.core.designsystem.theme.HindiMateTheme
 import com.hindimate.core.preferences.AppFoundationPreferences
 import com.hindimate.core.preferences.AppThemeMode
 import com.hindimate.core.preferences.KeyboardHeightMode
+import com.hindimate.core.preferences.KeyboardThemeStyle
+import com.hindimate.domain.model.IndicLanguage
 import com.hindimate.domain.model.InputScriptMode
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -49,7 +51,11 @@ fun SettingsScreen(
     onNavigateToKeyboardSetup: () -> Unit,
     onNavigateToHistory: () -> Unit,
     onNavigateToPrivacy: () -> Unit,
-    onNavigateToNotificationTranslation: () -> Unit
+    onNavigateToNotificationTranslation: () -> Unit,
+    onKeyboardThemeStyleChange: (KeyboardThemeStyle) -> Unit = {},
+    onIndicLanguageChange: (IndicLanguage) -> Unit = {},
+    onDoubleSpacePeriodEnabledChange: (Boolean) -> Unit = {},
+    onAdaptiveLearningEnabledChange: (Boolean) -> Unit = {}
 ) {
     val spacing = HindiMateTheme.spacing
     val brand = HindiMateTheme.brand
@@ -111,6 +117,29 @@ fun SettingsScreen(
                 Spacer(modifier = Modifier.height(spacing.md))
 
                 Text(
+                    text = "Keyboard Color Style",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(modifier = Modifier.height(spacing.xs))
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+                    verticalArrangement = Arrangement.spacedBy(spacing.xs)
+                ) {
+                    KeyboardThemeStyle.entries.forEach { style ->
+                        SuggestionChip(
+                            text = style.label,
+                            selected = preferences.keyboardThemeStyle == style,
+                            onClick = { onKeyboardThemeStyleChange(style) }
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(spacing.md))
+                HorizontalDivider(color = brand.hairline)
+                Spacer(modifier = Modifier.height(spacing.md))
+
+                Text(
                     text = "Default Keyboard Language",
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface
@@ -121,7 +150,7 @@ fun SettingsScreen(
                     verticalArrangement = Arrangement.spacedBy(spacing.xs)
                 ) {
                     SuggestionChip(
-                        text = "Hinglish → Hindi",
+                        text = "Hinglish → ${preferences.indicLanguage.displayName}",
                         selected = preferences.defaultScriptMode == InputScriptMode.HINGLISH_TO_HINDI,
                         onClick = { onDefaultScriptModeChange(InputScriptMode.HINGLISH_TO_HINDI) }
                     )
@@ -130,6 +159,29 @@ fun SettingsScreen(
                         selected = preferences.defaultScriptMode == InputScriptMode.ENGLISH,
                         onClick = { onDefaultScriptModeChange(InputScriptMode.ENGLISH) }
                     )
+                }
+
+                Spacer(modifier = Modifier.height(spacing.md))
+                HorizontalDivider(color = brand.hairline)
+                Spacer(modifier = Modifier.height(spacing.md))
+
+                Text(
+                    text = "Indic Script Language",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(modifier = Modifier.height(spacing.xs))
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+                    verticalArrangement = Arrangement.spacedBy(spacing.xs)
+                ) {
+                    IndicLanguage.entries.forEach { lang ->
+                        SuggestionChip(
+                            text = "${lang.displayName} (${lang.nativeName})",
+                            selected = preferences.indicLanguage == lang,
+                            onClick = { onIndicLanguageChange(lang) }
+                        )
+                    }
                 }
             }
         }
@@ -178,6 +230,20 @@ fun SettingsScreen(
                     subtitle = "Always show 1–0 row above letters (long-press q–p also types digits)",
                     checked = preferences.showNumberRow,
                     onCheckedChange = onShowNumberRowChange
+                )
+                HorizontalDivider(color = brand.hairline, modifier = Modifier.padding(horizontal = spacing.md))
+                SettingsItem(
+                    title = "Double-Space Period",
+                    subtitle = "Tap Spacebar twice quickly to insert ${preferences.indicLanguage.sentenceTerminator} (or . in English)",
+                    checked = preferences.doubleSpacePeriodEnabled,
+                    onCheckedChange = onDoubleSpacePeriodEnabledChange
+                )
+                HorizontalDivider(color = brand.hairline, modifier = Modifier.padding(horizontal = spacing.md))
+                SettingsItem(
+                    title = "Adaptive Suggestion Ranking",
+                    subtitle = "Promote words you tap most often to slot #1 (disabled in password fields)",
+                    checked = preferences.adaptiveLearningEnabled,
+                    onCheckedChange = onAdaptiveLearningEnabledChange
                 )
                 HorizontalDivider(color = brand.hairline, modifier = Modifier.padding(horizontal = spacing.md))
                 Column(modifier = Modifier.padding(horizontal = spacing.md, vertical = spacing.sm)) {

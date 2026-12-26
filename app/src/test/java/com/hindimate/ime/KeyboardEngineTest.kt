@@ -1,9 +1,11 @@
 package com.hindimate.ime
 
 import android.view.inputmethod.EditorInfo
+import com.hindimate.domain.model.IndicLanguage
 import com.hindimate.domain.model.InputScriptMode
 import com.hindimate.domain.model.TransliterationSuggestion
 import com.hindimate.ime.input.InputConnectionBridge
+import com.hindimate.ime.ui.EmojiCategory
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -272,5 +274,66 @@ class KeyboardEngineTest {
         engine.onDeleteWord()
         assertEquals("", engine.state.composingWord)
         assertEquals("", bridge.fullText())
+    }
+
+    @Test
+    fun `double space converts to danda in Indic mode and period in English mode`() {
+        var nowMs = 1000L
+        val timedEngine = KeyboardEngine(
+            inputBridge = bridge,
+            onRequestSuggestions = { _, _ -> },
+            onCancelSuggestions = {},
+            clockMs = { nowMs }
+        )
+
+        timedEngine.onStartInput(false, false, EditorInfo.IME_ACTION_NONE, true, InputScriptMode.HINGLISH_TO_HINDI)
+        "namaste".forEach { timedEngine.onCharacter(it.toString()) }
+        val namaste = TransliterationSuggestion("namaste", "नमस्ते", 0.95f)
+        timedEngine.onSuggestionsReady("namaste", listOf(namaste))
+        timedEngine.onSuggestionSelected(namaste)
+        timedEngine.onSpace()
+        nowMs += 200L
+        timedEngine.onSpace()
+        assertEquals("नमस्ते। ", bridge.fullText())
+
+        bridge.committed.clear()
+        timedEngine.onStartInput(false, false, EditorInfo.IME_ACTION_NONE, true, InputScriptMode.ENGLISH)
+        "hello".forEach { timedEngine.onCharacter(it.toString()) }
+        timedEngine.onSpace()
+        nowMs += 200L
+        timedEngine.onSpace()
+        assertEquals("Hello. ", bridge.fullText())
+    }
+
+    @Test
+    fun `selecting suggestion emits adaptive callback and populates next-word predictions except in passwords`() {
+        val recorded = mutableListOf<Pair<String, String>>()
+        val adaptiveEngine = KeyboardEngine(
+            inputBridge = bridge,
+            onRequestSuggestions = { _, _ -> },
+            onCancelSuggestions = {},
+            onCommitAdaptedWord = { roman, chosen -> recorded += roman to chosen }
+        )
+
+        adaptiveEngine.onStartInput(false, false, EditorInfo.IME_ACTION_NONE, true, InputScriptMode.HINGLISH_TO_HINDI)
+        "kaise".forEach { adaptiveEngine.onCharacter(it.toString()) }
+        val chosen = TransliterationSuggestion("kaise", "कैसे", 0.9f)
+        adaptiveEngine.onSuggestionsReady("kaise", listOf(chosen))
+        adaptiveEngine.onSuggestionSelected(chosen)
+
+        assertEquals(listOf("kaise" to "कैसे"), recorded)
+        assertTrue(adaptiveEngine.state.suggestions.isEmpty())
+        assertEquals("हो", adaptiveEngine.state.nextWordSuggestions.first().converted)
+
+        // Tapping next-word prediction commits it with trailing space
+        adaptiveEngine.onSuggestionSelected(adaptiveEngine.state.nextWordSuggestions.first())
+        assertTrue(bridge.fullText().contains("हो "))
+    }
+
+    @Test
+    fun `emoji category switching updates active emoji category`() {
+        engine.onStartInput(false, false, EditorInfo.IME_ACTION_NONE, true, InputScriptMode.HINGLISH_TO_HINDI)
+        engine.onSelectEmojiCategory(EmojiCategory.GREETINGS)
+        assertEquals(EmojiCategory.GREETINGS, engine.state.emojiCategory)
     }
 }

@@ -6,4 +6,12 @@
     <string name="subtype_english">English (India)</string>
     <string name="cursor_swipe_hint">◂  Cursor  ▸</string>
     <string name="private_field_notice">🔒 Private field — suggestions paused</string>
+    <string name="voice_typing_cd">Voice typing</string>
+    <string name="space_private">HindiMate • Private</string>
+    <string name="space_indic_format">HindiMate • %1$s</string>
+    <string name="space_english">HindiMate • English</string>
+    <string name="emoji_cat_format">%1$s %2$s</string>
+    <string name="emoji_strip_button">☺ Emoji</string>
+    <string name="strip_hint_indic">Type in %1$s • Swipe Space for cursor</string>
+    <string name="strip_hint_english">English mode • Swipe Space for cursor</string>
 </resources>

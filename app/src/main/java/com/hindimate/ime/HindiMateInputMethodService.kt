@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.inputmethodservice.InputMethodService
+import android.os.Build
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
@@ -13,6 +14,7 @@ import com.hindimate.core.preferences.AppPreferencesRepository
 import com.hindimate.domain.model.TransliterationSuggestion
 import com.hindimate.domain.usecase.GetTransliterationSuggestionsUseCase
 import com.hindimate.ime.input.AndroidInputConnectionBridge
+import com.hindimate.ime.ui.EmojiCategory
 import com.hindimate.ime.ui.HindiMateKeyboardView
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
@@ -157,6 +159,10 @@ class HindiMateInputMethodService : InputMethodService(), HindiMateKeyboardView.
         controller?.onSwitchLayer(layer)
     }
 
+    override fun onSelectEmojiCategory(category: EmojiCategory) {
+        controller?.onSelectEmojiCategory(category)
+    }
+
     override fun onSuggestionClick(suggestion: TransliterationSuggestion) {
         controller?.onSuggestionSelected(suggestion)
     }
@@ -165,9 +171,41 @@ class HindiMateInputMethodService : InputMethodService(), HindiMateKeyboardView.
         controller?.onEmojiSelected(emoji)
     }
 
+    override fun onVoiceInput() {
+        val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager ?: return
+        val voiceTarget = imm.enabledInputMethodList.firstNotNullOfOrNull { info ->
+            val voiceSubtype = (0 until info.subtypeCount)
+                .map { info.getSubtypeAt(it) }
+                .firstOrNull { it.mode.equals("voice", ignoreCase = true) }
+            if (voiceSubtype != null) info to voiceSubtype else null
+        }
+
+        if (voiceTarget != null) {
+            val (info, subtype) = voiceTarget
+            val switched = runCatching {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    switchInputMethod(info.id, subtype)
+                    true
+                } else {
+                    val token = window.window?.attributes?.token
+                    if (token != null) {
+                        @Suppress("DEPRECATION")
+                        imm.setInputMethodAndSubtype(token, info.id, subtype)
+                        true
+                    } else {
+                        false
+                    }
+                }
+            }.getOrDefault(false)
+            if (switched) return
+        }
+
+        imm.showInputMethodPicker()
+    }
+
     override fun onSwitchKeyboard() {
         val switched = runCatching {
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 switchToNextInputMethod(false)
             } else {
                 false

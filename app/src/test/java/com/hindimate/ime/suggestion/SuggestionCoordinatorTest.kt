@@ -52,8 +52,8 @@ class SuggestionCoordinatorTest {
         advanceUntilIdle()
 
         assertEquals(listOf("namaste"), delivered)
-        coVerify(exactly = 0) { repo.getSuggestions("n", any()) }
-        coVerify(exactly = 0) { repo.getSuggestions("na", any()) }
+        coVerify(exactly = 0) { repo.getSuggestions("n", any<String>()) }
+        coVerify(exactly = 0) { repo.getSuggestions("na", any<String>()) }
         coVerify(exactly = 1) { repo.getSuggestions("namaste", null) }
     }
 
@@ -80,6 +80,6 @@ class SuggestionCoordinatorTest {
 
         assertEquals(0, resultCount)
         assertTrue(true)
-        coVerify(exactly = 0) { repo.getSuggestions(any(), any()) }
+        coVerify(exactly = 0) { repo.getSuggestions(any<String>(), any<String>()) }
     }
 }

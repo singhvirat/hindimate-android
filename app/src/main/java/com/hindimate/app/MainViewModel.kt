@@ -8,7 +8,9 @@ import com.hindimate.core.preferences.AppFoundationPreferences
 import com.hindimate.core.preferences.AppPreferencesRepository
 import com.hindimate.core.preferences.AppThemeMode
 import com.hindimate.core.preferences.KeyboardHeightMode
+import com.hindimate.core.preferences.KeyboardThemeStyle
 import com.hindimate.core.preferences.NotificationFilterMode
+import com.hindimate.domain.model.IndicLanguage
 import com.hindimate.domain.model.InputScriptMode
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -38,6 +40,10 @@ class MainViewModel @Inject constructor(
     private val _pendingShareEvent = MutableStateFlow<SharedTextEvent?>(null)
     val pendingShareEvent: StateFlow<SharedTextEvent?> = _pendingShareEvent.asStateFlow()
 
+    private val openNotificationsCounter = AtomicLong(0L)
+    private val _pendingOpenNotificationsEvent = MutableStateFlow<Long?>(null)
+    val pendingOpenNotificationsEvent: StateFlow<Long?> = _pendingOpenNotificationsEvent.asStateFlow()
+
     val uiState: StateFlow<MainUiState> = preferencesRepository.foundationPreferences
         .map { prefs: AppFoundationPreferences ->
             MainUiState(
@@ -60,6 +66,36 @@ class MainViewModel @Inject constructor(
     fun setThemeMode(mode: AppThemeMode) {
         viewModelScope.launch {
             preferencesRepository.setThemeMode(mode)
+        }
+    }
+
+    fun setKeyboardThemeStyle(style: KeyboardThemeStyle) {
+        viewModelScope.launch {
+            preferencesRepository.setKeyboardThemeStyle(style)
+        }
+    }
+
+    fun setIndicLanguage(language: IndicLanguage) {
+        viewModelScope.launch {
+            preferencesRepository.setIndicLanguage(language)
+        }
+    }
+
+    fun setDoubleSpacePeriodEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            preferencesRepository.setDoubleSpacePeriodEnabled(enabled)
+        }
+    }
+
+    fun setAdaptiveLearningEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            preferencesRepository.setAdaptiveLearningEnabled(enabled)
+        }
+    }
+
+    fun clearAdaptiveWordSelections() {
+        viewModelScope.launch {
+            preferencesRepository.clearAdaptiveWordSelections()
         }
     }
 
@@ -165,6 +201,16 @@ class MainViewModel @Inject constructor(
     fun consumeIncomingShare(eventId: Long) {
         if (_pendingShareEvent.value?.id == eventId) {
             _pendingShareEvent.value = null
+        }
+    }
+
+    fun onOpenNotificationsFromShade() {
+        _pendingOpenNotificationsEvent.value = openNotificationsCounter.incrementAndGet()
+    }
+
+    fun consumeOpenNotificationsEvent(eventId: Long) {
+        if (_pendingOpenNotificationsEvent.value == eventId) {
+            _pendingOpenNotificationsEvent.value = null
         }
     }
 }

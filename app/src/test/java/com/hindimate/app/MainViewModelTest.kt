@@ -6,7 +6,9 @@ import com.hindimate.core.preferences.AppFoundationPreferences
 import com.hindimate.core.preferences.AppPreferencesRepository
 import com.hindimate.core.preferences.AppThemeMode
 import com.hindimate.core.preferences.KeyboardHeightMode
+import com.hindimate.core.preferences.KeyboardThemeStyle
 import com.hindimate.core.preferences.NotificationFilterMode
+import com.hindimate.domain.model.IndicLanguage
 import com.hindimate.domain.model.InputScriptMode
 import io.mockk.coVerify
 import io.mockk.every
@@ -131,5 +133,29 @@ class MainViewModelTest {
 
         viewModel.consumeIncomingShare(event!!.id)
         assertEquals(null, viewModel.pendingShareEvent.value)
+    }
+
+    @Test
+    fun `theme style language smart keyboard toggles and shade route work`() = runTest {
+        val viewModel = MainViewModel(repository)
+
+        viewModel.setKeyboardThemeStyle(KeyboardThemeStyle.MIDNIGHT_NAVY)
+        viewModel.setIndicLanguage(IndicLanguage.MARATHI)
+        viewModel.setDoubleSpacePeriodEnabled(false)
+        viewModel.setAdaptiveLearningEnabled(false)
+        viewModel.clearAdaptiveWordSelections()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        coVerify { repository.setKeyboardThemeStyle(KeyboardThemeStyle.MIDNIGHT_NAVY) }
+        coVerify { repository.setIndicLanguage(IndicLanguage.MARATHI) }
+        coVerify { repository.setDoubleSpacePeriodEnabled(false) }
+        coVerify { repository.setAdaptiveLearningEnabled(false) }
+        coVerify { repository.clearAdaptiveWordSelections() }
+
+        viewModel.onOpenNotificationsFromShade()
+        val navEventId = viewModel.pendingOpenNotificationsEvent.value
+        assertTrue(navEventId != null)
+        viewModel.consumeOpenNotificationsEvent(navEventId!!)
+        assertEquals(null, viewModel.pendingOpenNotificationsEvent.value)
     }
 }

@@ -3,6 +3,7 @@ package com.hindimate.feature.transliteration
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hindimate.core.common.AppResult
+import com.hindimate.domain.model.IndicLanguage
 import com.hindimate.domain.model.InputScriptMode
 import com.hindimate.domain.model.TransliterationSuggestion
 import com.hindimate.domain.usecase.ConvertHinglishTextUseCase
@@ -27,6 +28,7 @@ data class TransliterationUiState(
     val suggestions: List<TransliterationSuggestion> = emptyList(),
     val selectedSuggestionIndex: Int = 0,
     val scriptMode: InputScriptMode = InputScriptMode.HINGLISH_TO_HINDI,
+    val indicLanguage: IndicLanguage = IndicLanguage.HINDI,
     val isLoading: Boolean = false,
     val errorMessage: String? = null
 )
@@ -43,16 +45,18 @@ class TransliterationViewModel @Inject constructor(
 
     private val queryFlow = MutableStateFlow("")
     private val modeFlow = MutableStateFlow(InputScriptMode.HINGLISH_TO_HINDI)
+    private val languageFlow = MutableStateFlow(IndicLanguage.HINDI)
     private var convertJob: Job? = null
 
     init {
         viewModelScope.launch {
             combine(
                 queryFlow.debounce(90),
-                modeFlow
-            ) { input, mode -> input to mode }
-                .collectLatest { (input, mode) ->
-                    runLiveTransliteration(input, mode)
+                modeFlow,
+                languageFlow
+            ) { input, mode, language -> Triple(input, mode, language) }
+                .collectLatest { (input, mode, language) ->
+                    runLiveTransliteration(input, mode, language)
                 }
         }
     }
@@ -73,6 +77,19 @@ class TransliterationViewModel @Inject constructor(
         modeFlow.value = mode
     }
 
+    fun onIndicLanguageChanged(language: IndicLanguage) {
+        _uiState.update {
+            it.copy(
+                indicLanguage = language,
+                scriptMode = InputScriptMode.HINGLISH_TO_HINDI,
+                errorMessage = null,
+                selectedSuggestionIndex = 0
+            )
+        }
+        modeFlow.value = InputScriptMode.HINGLISH_TO_HINDI
+        languageFlow.value = language
+    }
+
     fun onSuggestionSelected(index: Int) {
         val currentSuggestions = _uiState.value.suggestions
         val chosen = currentSuggestions.getOrNull(index) ?: return
@@ -88,7 +105,7 @@ class TransliterationViewModel @Inject constructor(
         val current = _uiState.value
         convertJob?.cancel()
         convertJob = viewModelScope.launch {
-            runLiveTransliteration(current.inputText, current.scriptMode)
+            runLiveTransliteration(current.inputText, current.scriptMode, current.indicLanguage)
         }
     }
 
@@ -96,7 +113,10 @@ class TransliterationViewModel @Inject constructor(
         convertJob?.cancel()
         queryFlow.value = ""
         _uiState.update {
-            TransliterationUiState(scriptMode = it.scriptMode)
+            TransliterationUiState(
+                scriptMode = it.scriptMode,
+                indicLanguage = it.indicLanguage
+            )
         }
     }
 
@@ -105,7 +125,11 @@ class TransliterationViewModel @Inject constructor(
         onConvertNow()
     }
 
-    private suspend fun runLiveTransliteration(input: String, mode: InputScriptMode) {
+    private suspend fun runLiveTransliteration(
+        input: String,
+        mode: InputScriptMode,
+        language: IndicLanguage
+    ) {
         if (input.isBlank()) {
             _uiState.update {
                 it.copy(
@@ -120,7 +144,13 @@ class TransliterationViewModel @Inject constructor(
         }
 
         if (mode == InputScriptMode.ENGLISH) {
-            when (val converted = convertTextUseCase(input, InputScriptMode.ENGLISH)) {
+            when (
+                val converted = convertTextUseCase(
+                    input = input,
+                    mode = InputScriptMode.ENGLISH,
+                    targetLanguage = language
+                )
+            ) {
                 is AppResult.Success -> _uiState.update {
                     it.copy(
                         outputText = converted.data,
@@ -145,7 +175,7 @@ class TransliterationViewModel @Inject constructor(
 
         _uiState.update { it.copy(isLoading = true, errorMessage = null) }
 
-        when (val result = getSuggestionsUseCase(input = input)) {
+        when (val result = getSuggestionsUseCase(input = input, targetLanguage = language)) {
             is AppResult.Success -> {
                 val list = result.data
                 _uiState.update {

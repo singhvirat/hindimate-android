@@ -37,7 +37,7 @@ class TransliterationUseCaseAndRepositoryTest {
     fun `repository rethrows CancellationException`() = runTest {
         val provider: TransliterationProvider = mockk()
         val repo = TransliterationRepositoryImpl(provider)
-        coEvery { provider.getSuggestions(any(), any()) } throws CancellationException("cancelled")
+        coEvery { provider.getSuggestions(any<String>(), any<String>()) } throws CancellationException("cancelled")
 
         repo.getSuggestions("test")
     }
@@ -50,7 +50,7 @@ class TransliterationUseCaseAndRepositoryTest {
         val blankResult = useCase("   ")
         assertTrue(blankResult is AppResult.Success)
         assertTrue((blankResult as AppResult.Success).data.isEmpty())
-        coVerify(exactly = 0) { repo.getSuggestions(any(), any()) }
+        coVerify(exactly = 0) { repo.getSuggestions(any<String>(), any<String>()) }
 
         val many = (1..8).map { TransliterationSuggestion("w", "क$it", 0.9f) }
         coEvery { repo.getSuggestions("w", null) } returns AppResult.Success(many)

@@ -1,6 +1,7 @@
 package com.hindimate.data.transliteration
 
 import com.hindimate.core.common.AppDispatchers
+import com.hindimate.domain.model.IndicLanguage
 import com.hindimate.domain.model.TransliterationSuggestion
 import com.hindimate.domain.repository.TransliterationProvider
 import kotlinx.coroutines.withContext
@@ -22,16 +23,27 @@ class OfflineHindiTransliterationProvider @Inject constructor(
 
     private val lexicon = HinglishLexicon(lexiconDataSource)
     private val phoneticConverter = DevanagariPhoneticConverter()
+    private val indicTransliterator = IndicPhoneticTransliterator(phoneticConverter)
     private val analyzer = MixedLanguageContextAnalyzer(lexicon)
     private val cache = SynchronizedLruCache<String, List<TransliterationSuggestion>>(CACHE_SIZE)
 
     override suspend fun getSuggestions(
         input: String,
         context: String?
+    ): List<TransliterationSuggestion> = getSuggestions(
+        input = input,
+        targetLanguage = IndicLanguage.HINDI,
+        context = context
+    )
+
+    override suspend fun getSuggestions(
+        input: String,
+        targetLanguage: IndicLanguage,
+        context: String?
     ): List<TransliterationSuggestion> = withContext(dispatchers.default) {
         if (input.isBlank()) return@withContext emptyList()
 
-        val cacheKey = "${context.orEmpty()}|$input"
+        val cacheKey = "${targetLanguage.code}|${context.orEmpty()}|$input"
         cache.get(cacheKey)?.let { return@withContext it }
 
         val segments = analyzer.tokenize(input)
@@ -39,9 +51,9 @@ class OfflineHindiTransliterationProvider @Inject constructor(
         val wordIndices = segments.indices.filter { segments[it] is TextSegment.Word }
 
         val suggestions = if (wordIndices.size <= 1) {
-            buildSingleWordSuggestions(input, segments, shouldTransliterate, context)
+            buildSingleWordSuggestions(input, segments, shouldTransliterate, context, targetLanguage)
         } else {
-            buildSentenceSuggestions(input, segments, shouldTransliterate, context)
+            buildSentenceSuggestions(input, segments, shouldTransliterate, context, targetLanguage)
         }
 
         if (input.length <= MAX_CACHEABLE_LENGTH) {
@@ -54,7 +66,8 @@ class OfflineHindiTransliterationProvider @Inject constructor(
         originalInput: String,
         segments: List<TextSegment>,
         shouldTransliterate: List<Boolean>,
-        context: String?
+        context: String?,
+        targetLanguage: IndicLanguage
     ): List<TransliterationSuggestion> {
         val wordIdx = segments.indexOfFirst { it is TextSegment.Word }
         if (wordIdx == -1) {
@@ -77,12 +90,21 @@ class OfflineHindiTransliterationProvider @Inject constructor(
         val prefix = segments.subList(0, wordIdx).joinToString("") { segmentRaw(it) }
         val suffix = segments.subList(wordIdx + 1, segments.size).joinToString("") { segmentRaw(it) }
 
-        val rawCandidates = generateCandidatesForWord(
-            wordLower = wordSeg.core.lowercase(),
-            rawWord = wordSeg.core,
-            transliterateFirst = shouldTransliterate[wordIdx],
-            previousWordsLower = previousWords
-        )
+        val rawCandidates = if (targetLanguage == IndicLanguage.HINDI) {
+            generateCandidatesForWord(
+                wordLower = wordSeg.core.lowercase(),
+                rawWord = wordSeg.core,
+                transliterateFirst = shouldTransliterate[wordIdx],
+                previousWordsLower = previousWords
+            )
+        } else {
+            indicTransliterator.generateCandidatesForWord(
+                wordLower = wordSeg.core.lowercase(),
+                rawWord = wordSeg.core,
+                targetLanguage = targetLanguage,
+                transliterateFirst = shouldTransliterate[wordIdx]
+            )
+        }
 
         return rawCandidates.map { (convertedCore, confidence) ->
             val converted = prefix + wordSeg.leadingPunctuation + convertedCore + wordSeg.trailingPunctuation + suffix
@@ -98,7 +120,8 @@ class OfflineHindiTransliterationProvider @Inject constructor(
         originalInput: String,
         segments: List<TextSegment>,
         shouldTransliterate: List<Boolean>,
-        context: String?
+        context: String?,
+        targetLanguage: IndicLanguage
     ): List<TransliterationSuggestion> {
         val previousWords = context
             ?.lowercase()
@@ -117,12 +140,22 @@ class OfflineHindiTransliterationProvider @Inject constructor(
                 }
                 is TextSegment.Word -> {
                     val wordLower = seg.core.lowercase()
-                    val choices = generateCandidatesForWord(
-                        wordLower = wordLower,
-                        rawWord = seg.core,
-                        transliterateFirst = shouldTransliterate[i],
-                        previousWordsLower = previousWords
-                    ).map { (coreCandidate, conf) ->
+                    val baseCandidates = if (targetLanguage == IndicLanguage.HINDI) {
+                        generateCandidatesForWord(
+                            wordLower = wordLower,
+                            rawWord = seg.core,
+                            transliterateFirst = shouldTransliterate[i],
+                            previousWordsLower = previousWords
+                        )
+                    } else {
+                        indicTransliterator.generateCandidatesForWord(
+                            wordLower = wordLower,
+                            rawWord = seg.core,
+                            targetLanguage = targetLanguage,
+                            transliterateFirst = shouldTransliterate[i]
+                        )
+                    }
+                    val choices = baseCandidates.map { (coreCandidate, conf) ->
                         "${seg.leadingPunctuation}$coreCandidate${seg.trailingPunctuation}" to conf
                     }
                     segmentChoices.add(choices)

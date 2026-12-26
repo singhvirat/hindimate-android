@@ -28,16 +28,17 @@ class TranslateTextUseCase @Inject constructor(
             ?: return AppResult.Error("Unsupported target language: $targetLanguage")
 
         var detectedCode: String? = null
-        val resolvedSourceCode = if (sourceLanguage.equals(TranslationLanguage.AUTO.code, ignoreCase = true)) {
+        val isAutoSource = sourceLanguage.equals(TranslationLanguage.AUTO.code, ignoreCase = true)
+        val resolvedSourceCode = if (isAutoSource) {
             when (val detectResult = detectLanguage(trimmed)) {
                 is AppResult.Success -> {
                     detectedCode = detectResult.data
-                    when (detectedCode) {
-                        TranslationLanguage.HINDI.code -> TranslationLanguage.HINDI.code
-                        TranslationLanguage.ENGLISH.code -> TranslationLanguage.ENGLISH.code
-                        null -> inferScriptFallback(trimmed)
+                    when {
+                        detectedCode == null -> inferScriptFallback(trimmed)
+                        TranslationLanguage.fromCode(detectedCode)?.let { it != TranslationLanguage.AUTO } == true ->
+                            TranslationLanguage.fromCode(detectedCode)!!.code
                         else -> return AppResult.Error(
-                            "Detected language '$detectedCode' is not supported yet. Currently English ↔ Hindi is supported."
+                            "Detected language '$detectedCode' is not supported yet. Currently English, Hindi, Marathi, Gujarati, Tamil, and Bengali are supported."
                         )
                     }
                 }
@@ -49,9 +50,8 @@ class TranslateTextUseCase @Inject constructor(
             explicit.code
         }
 
-        // If Auto-detect resolved to the same language as target, pick the opposite supported language
         val finalTargetCode = if (resolvedSourceCode == target.code) {
-            if (sourceLanguage.equals(TranslationLanguage.AUTO.code, ignoreCase = true)) {
+            if (isAutoSource) {
                 if (resolvedSourceCode == TranslationLanguage.ENGLISH.code) {
                     TranslationLanguage.HINDI.code
                 } else {
@@ -59,7 +59,7 @@ class TranslateTextUseCase @Inject constructor(
                 }
             } else {
                 return AppResult.Success(
-                    TranslationResult(
+                    com.hindimate.domain.model.TranslationResult(
                         sourceText = trimmed,
                         translatedText = trimmed,
                         sourceLanguage = resolvedSourceCode,
@@ -81,11 +81,7 @@ class TranslateTextUseCase @Inject constructor(
     }
 
     private fun inferScriptFallback(text: String): String {
-        return if (text.any { it in '\u0900'..'\u097F' }) {
-            TranslationLanguage.HINDI.code
-        } else {
-            TranslationLanguage.ENGLISH.code
-        }
+        return DetectLanguageUseCase.inferScriptLanguageCode(text) ?: TranslationLanguage.ENGLISH.code
     }
 
     companion object {

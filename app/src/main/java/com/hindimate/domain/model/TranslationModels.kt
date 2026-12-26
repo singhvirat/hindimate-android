@@ -6,11 +6,19 @@ enum class TranslationLanguage(
 ) {
     AUTO("auto", "Auto-detect"),
     ENGLISH("en", "English"),
-    HINDI("hi", "Hindi");
+    HINDI("hi", "Hindi"),
+    MARATHI("mr", "Marathi"),
+    GUJARATI("gu", "Gujarati"),
+    TAMIL("ta", "Tamil"),
+    BENGALI("bn", "Bengali");
 
     companion object {
-        val selectableSources: List<TranslationLanguage> = listOf(AUTO, ENGLISH, HINDI)
-        val selectableTargets: List<TranslationLanguage> = listOf(HINDI, ENGLISH)
+        val selectableSources: List<TranslationLanguage> = listOf(
+            AUTO, ENGLISH, HINDI, MARATHI, GUJARATI, TAMIL, BENGALI
+        )
+        val selectableTargets: List<TranslationLanguage> = listOf(
+            HINDI, ENGLISH, MARATHI, GUJARATI, TAMIL, BENGALI
+        )
 
         fun fromCode(code: String): TranslationLanguage? {
             return entries.firstOrNull { it.code.equals(code, ignoreCase = true) }

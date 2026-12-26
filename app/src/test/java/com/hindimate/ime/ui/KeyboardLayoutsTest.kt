@@ -25,7 +25,11 @@ class KeyboardLayoutsTest {
         assertTrue(symbolChars.containsAll(listOf("1", "0", "@", "?")))
 
         val emojis = KeyboardLayouts.emojiRows.flatten().filterIsInstance<KeySpec.Emoji>()
-        assertTrue(emojis.any { it.glyph == "🙏" })
+        assertTrue(emojis.any { it.glyph == "😊" })
+        val greetingEmojis = KeyboardLayouts.emojiRowsFor(EmojiCategory.GREETINGS)
+            .flatten()
+            .filterIsInstance<KeySpec.Emoji>()
+        assertTrue(greetingEmojis.any { it.glyph == "🙏" })
 
         val withNumbers = KeyboardLayouts.alphaRowsWithOptionalNumbers(true)
         assertEquals(5, withNumbers.size)
@@ -36,5 +40,12 @@ class KeyboardLayoutsTest {
             .filterIsInstance<KeySpec.Character>()
             .mapNotNull { it.longPressHint }
         assertEquals(listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "0"), topAlphaHints)
+
+        assertTrue(EmojiCategory.entries.size >= 4)
+        EmojiCategory.entries.forEach { category ->
+            val rows = KeyboardLayouts.emojiRowsFor(category)
+            assertEquals(4, rows.size)
+            assertTrue(rows.flatten().filterIsInstance<KeySpec.Emoji>().isNotEmpty())
+        }
     }
 }

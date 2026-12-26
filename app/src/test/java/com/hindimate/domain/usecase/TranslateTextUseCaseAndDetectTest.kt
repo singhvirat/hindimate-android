@@ -91,4 +91,19 @@ class TranslateTextUseCaseAndDetectTest {
         assertTrue(result is AppResult.Error)
         assertTrue((result as AppResult.Error).message.contains("fr"))
     }
+
+    @Test
+    fun `phase 2 Indic scripts fallback cleanly when detector returns und and translate`() = runTest {
+        coEvery { repository.detectLanguage(any()) } returns AppResult.Success("und")
+        assertEquals(AppResult.Success("gu"), detectLanguageUseCase("કેમ છો"))
+        assertEquals(AppResult.Success("bn"), detectLanguageUseCase("নমস্কার"))
+        assertEquals(AppResult.Success("ta"), detectLanguageUseCase("வணக்கம்"))
+
+        coEvery { repository.translate("Hello", "en", "mr") } returns AppResult.Success(
+            TranslationResult("Hello", "नमस्कार", "en", "mr")
+        )
+        val mrResult = translateTextUseCase("Hello", "en", "mr")
+        assertTrue(mrResult is AppResult.Success)
+        assertEquals("नमस्कार", (mrResult as AppResult.Success).data.translatedText)
+    }
 }
