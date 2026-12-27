@@ -38,7 +38,7 @@ class TranslateTextUseCase @Inject constructor(
                         TranslationLanguage.fromCode(detectedCode)?.let { it != TranslationLanguage.AUTO } == true ->
                             TranslationLanguage.fromCode(detectedCode)!!.code
                         else -> return AppResult.Error(
-                            "Detected language '$detectedCode' is not supported yet. Currently English, Hindi, Marathi, Gujarati, Tamil, and Bengali are supported."
+                            "Detected language '$detectedCode' is not supported yet. Currently English, Hindi, Marathi, Gujarati, Tamil, Telugu, and Bengali are supported."
                         )
                     }
                 }

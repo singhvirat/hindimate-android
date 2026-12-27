@@ -27,6 +27,7 @@ class NextWordPredictorTest {
         assertEquals("છો", NextWordPredictor.predict("કેમ", IndicLanguage.GUJARATI).first().converted)
         assertEquals("আছো", NextWordPredictor.predict("কেমন", IndicLanguage.BENGALI).first().converted)
         assertEquals("இருக்கீங்க", NextWordPredictor.predict("எப்படி", IndicLanguage.TAMIL).first().converted)
+        assertEquals("ఉన్నారు", NextWordPredictor.predict("ఎలా", IndicLanguage.TELUGU).first().converted)
     }
 
     @Test

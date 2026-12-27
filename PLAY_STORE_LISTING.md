@@ -13,10 +13,11 @@
   **Key Features**
   - **Offline Hinglish → Hindi Keyboard:** Type `namaste`, `aap kaise ho`, or `mujhe ghar jana hai` in WhatsApp, Telegram, Instagram, or SMS and tap instant Devanagari suggestions (`नमस्ते`, `आप कैसे हो`, `मुझे घर जाना है`).
   - **Smart Mixed-Language Typing:** Write mixed sentences like `"Main office ja raha hoon, please call me later."` without forcing English clauses into Hindi.
-  - **Quick EN / हिं Switch, Symbols & Emoji:** Switch seamlessly between Hinglish and English, access `₹` and symbols, or send quick emojis.
-  - **On-Device English ↔ Hindi Translation:** Translate messages privately on your phone once the offline language packs are downloaded.
+  - **6 Indian Languages Offline:** Type in Hinglish/Roman letters for **Hindi, Marathi, Gujarati, Tamil, Telugu, and Bengali** (`नमस्ते`, `नमस्कार`, `નમસ્તે`, `வணக்கம்`, `నమస్కారం`, `নমস্কার`), with on-keyboard quick switching (`🌐`).
+  - **Quick EN / हिं Switch, Categorized Emoji, Double-Space `।` & Themes:** Switch effortlessly between Indic and English, customize **Midnight Navy** or **AMOLED Black** themes, use adaptive word ranking + next-word suggestions, and translate typed text right from the keyboard strip (`⇄ Translate`).
+  - **On-Device Multilingual Translation:** Translate privately on your phone across English, Hindi, Marathi, Gujarati, Tamil, Telugu, and Bengali once offline packs are downloaded.
   - **Share from WhatsApp:** Share any received message directly to HindiMate for instant translation without auto-saving it.
-  - **Optional Local History & Filtered Notification Preview:** Full user control over history deletion, plus strictly opt-in, memory-only notification translation with WhatsApp contact/group/number filtering (no `READ_CONTACTS` permission required).
+  - **Optional Local History, Filtered Notification Preview & Quick Reply Helper:** Full user control over history deletion, plus strictly opt-in, memory-only notification translation with WhatsApp contact/group/number filtering (no `READ_CONTACTS` permission required) and 1-tap Quick Reply preparation.
 
   **Privacy First**
   - Never captures passwords or PINs.

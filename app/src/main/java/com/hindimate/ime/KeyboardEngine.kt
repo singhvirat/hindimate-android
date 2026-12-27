@@ -97,7 +97,9 @@ class KeyboardEngine(
         state = state.copy(
             composingWord = "",
             suggestions = emptyList(),
-            nextWordSuggestions = emptyList()
+            nextWordSuggestions = emptyList(),
+            isTranslatingInKeyboard = false,
+            quickTranslateStatus = null
         )
         return state
     }
@@ -105,6 +107,9 @@ class KeyboardEngine(
     fun onCharacter(rawChar: String): KeyboardState {
         if (rawChar.isEmpty()) return state
         lastSpaceCommitAtMs = 0L
+        if (state.quickTranslateStatus != null) {
+            state = state.copy(quickTranslateStatus = null)
+        }
 
         val effectiveChar = if (state.layer == KeyboardLayer.ALPHA && state.isShifted && rawChar.length == 1 && rawChar[0].isLetter()) {
             rawChar.uppercase()
@@ -161,20 +166,21 @@ class KeyboardEngine(
             state = state.copy(
                 composingWord = "",
                 suggestions = emptyList(),
-                nextWordSuggestions = nextWords
+                nextWordSuggestions = nextWords,
+                quickTranslateStatus = null
             )
         } else if (shouldConvertDoubleSpaceToPeriod(now)) {
             val terminator = resolveSentenceTerminator()
             inputBridge.deleteBackward(1)
             inputBridge.commitText("$terminator ", 1)
             lastSpaceCommitAtMs = 0L
-            state = state.copy(nextWordSuggestions = emptyList())
+            state = state.copy(nextWordSuggestions = emptyList(), quickTranslateStatus = null)
         } else {
             val before = inputBridge.getTextBeforeCursor(2)
             val allowSecondTapWindow = before.isNotEmpty() && !before.last().isWhitespace()
             inputBridge.commitText(" ", 1)
             lastSpaceCommitAtMs = if (allowSecondTapWindow) now else 0L
-            state = state.copy(nextWordSuggestions = emptyList())
+            state = state.copy(nextWordSuggestions = emptyList(), quickTranslateStatus = null)
         }
         updateAutoCapAfterCommit(" ")
         return state
@@ -300,6 +306,33 @@ class KeyboardEngine(
     fun onSuggestionSelected(suggestion: TransliterationSuggestion): KeyboardState {
         if (state.isSensitiveField) return state
         lastSpaceCommitAtMs = 0L
+
+        if (suggestion.original.startsWith(TRANSLATE_REPLACE_PREFIX)) {
+            val meta = suggestion.original.removePrefix(TRANSLATE_REPLACE_PREFIX).split(":")
+            val isSelection = meta.getOrNull(0) == "SEL"
+            val deleteCount = meta.getOrNull(1)?.toIntOrNull() ?: 0
+            if (isSelection) {
+                inputBridge.commitText(suggestion.converted, 1)
+            } else {
+                if (state.composingWord.isNotEmpty()) {
+                    inputBridge.finishComposingText()
+                }
+                if (deleteCount > 0) {
+                    inputBridge.deleteBackward(deleteCount)
+                }
+                inputBridge.commitText(suggestion.converted, 1)
+            }
+            onCancelSuggestions()
+            state = state.copy(
+                composingWord = "",
+                suggestions = emptyList(),
+                nextWordSuggestions = emptyList(),
+                isTranslatingInKeyboard = false,
+                quickTranslateStatus = null
+            )
+            return state
+        }
+
         val wasComposing = state.composingWord
         if (wasComposing.isNotEmpty()) {
             inputBridge.commitText(suggestion.converted, 1)
@@ -372,8 +405,82 @@ class KeyboardEngine(
             layer = KeyboardLayer.ALPHA,
             composingWord = "",
             suggestions = emptyList(),
+            nextWordSuggestions = emptyList(),
+            quickTranslateStatus = null
+        )
+        return state
+    }
+
+    fun onCycleIndicLanguage(): IndicLanguage {
+        lastSpaceCommitAtMs = 0L
+        if (state.composingWord.isNotEmpty()) {
+            inputBridge.finishComposingText()
+        }
+        onCancelSuggestions()
+        val entries = IndicLanguage.entries
+        val nextIndex = (entries.indexOf(state.indicLanguage) + 1) % entries.size
+        val nextLang = entries[nextIndex]
+        state = state.copy(
+            indicLanguage = nextLang,
+            scriptMode = InputScriptMode.HINGLISH_TO_HINDI,
+            composingWord = "",
+            suggestions = emptyList(),
+            nextWordSuggestions = emptyList(),
+            quickTranslateStatus = null
+        )
+        return nextLang
+    }
+
+    fun extractQuickTranslateInput(): Pair<String, Boolean>? {
+        if (state.isSensitiveField) return null
+        val selected = inputBridge.getSelectedText().trim()
+        if (selected.isNotEmpty()) {
+            return selected to true
+        }
+        val before = inputBridge.getTextBeforeCursor(240)
+        val clause = before.substringAfterLast('\n').trimStart()
+        return if (clause.isNotBlank()) clause to false else null
+    }
+
+    fun onQuickTranslateStarted(): KeyboardState {
+        state = state.copy(
+            isTranslatingInKeyboard = true,
+            quickTranslateStatus = null
+        )
+        return state
+    }
+
+    fun onQuickTranslateResult(
+        sourceCharCount: Int,
+        isSelection: Boolean,
+        translatedText: String
+    ): KeyboardState {
+        val marker = "$TRANSLATE_REPLACE_PREFIX${if (isSelection) "SEL" else "CUR"}:$sourceCharCount"
+        state = state.copy(
+            isTranslatingInKeyboard = false,
+            quickTranslateStatus = null,
+            suggestions = listOf(
+                TransliterationSuggestion(
+                    original = marker,
+                    converted = translatedText,
+                    confidence = 1.0f
+                )
+            ),
             nextWordSuggestions = emptyList()
         )
+        return state
+    }
+
+    fun onQuickTranslateError(message: String): KeyboardState {
+        state = state.copy(
+            isTranslatingInKeyboard = false,
+            quickTranslateStatus = message
+        )
+        return state
+    }
+
+    fun dismissQuickTranslateStatus(): KeyboardState {
+        state = state.copy(quickTranslateStatus = null)
         return state
     }
 
@@ -505,5 +612,6 @@ class KeyboardEngine(
 
     companion object {
         const val DOUBLE_SPACE_WINDOW_MS = 450L
+        const val TRANSLATE_REPLACE_PREFIX = "__TRANSLATE_REPLACE__:"
     }
 }

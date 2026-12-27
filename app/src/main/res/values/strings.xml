@@ -11,7 +11,14 @@
     <string name="space_indic_format">HindiMate • %1$s</string>
     <string name="space_english">HindiMate • English</string>
     <string name="emoji_cat_format">%1$s %2$s</string>
+    <string name="emoji_back_abc">ABC</string>
     <string name="emoji_strip_button">☺ Emoji</string>
+    <string name="indic_cycle_strip_format">🌐 %1$s</string>
+    <string name="quick_translate_strip_btn">⇄ Translate</string>
+    <string name="quick_translate_busy">Translating…</string>
+    <string name="quick_translate_empty">Type or select text first to translate</string>
+    <string name="switch_lang_cd">Switch keyboard language; long-press to change Indic script</string>
+    <string name="keyboard_settings_cd">Keyboard settings</string>
     <string name="strip_hint_indic">Type in %1$s • Swipe Space for cursor</string>
     <string name="strip_hint_english">English mode • Swipe Space for cursor</string>
 </resources>

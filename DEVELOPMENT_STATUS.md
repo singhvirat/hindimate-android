@@ -1,7 +1,7 @@
 # HindiMate — Development Status
 
-**Current Phase:** All Milestones (M0–M8) Complete + Post-MVP Polish & v1.3.0 Feature Pack (`v1.3.0`, `versionCode 6`)  
-**Last Updated:** 2026-12-26
+**Current Phase:** All Milestones (M0–M8) Complete + Phase 2 Completion (`v1.4.0`, `versionCode 7`)  
+**Last Updated:** 2026-12-27
 
 ## Milestone Status
 
@@ -15,5 +15,6 @@
 | M5: Share Integration | **Done** | `ACTION_SEND` (`text/plain`) intent filter, `ShareIntentParser` validation & truncation, `singleTop` routing to `TranslationScreen`, transient auto-translation |
 | M6: History & Settings | **Done** | Room database (`TranslationHistoryEntity`, DAO, migration registry), `HistoryRepository`, `historyEnabled` DataStore toggle, `HistoryScreen`, `HomeScreen` dashboard |
 | M7: Notification Translation | **Done** | Opt-in `HindiMateNotificationListenerService`, `NotificationPayloadExtractor` (`MessagingStyle`, `BigText`, `InboxStyle`), `NotificationSenderFilter` (All / Only Selected / Mute Selected by contact, group, or number), silent shade alerts with Copy action, memory-only `TransientNotificationStore` |
-| M8: Release & Cleanup | **Done** | Editorial UI overhaul, visual Onboarding & Keyboard Setup walkthroughs, `WindowInsets.ime` resize handling, `material-icons-extended` replaced with `material-icons-core` + `HindiMateIcons`, R8/ProGuard rules, `staging` ABI-split APK support (`arm64-v8a` / `armeabi-v7a`), `PRIVACY_POLICY.md`, `PLAY_STORE_LISTING.md`, `RELEASE_CHECKLIST.md`, 92 unit tests passing across 24 suites |
-| v1.3.0 Feature Pack | **Done** | Smart keyboard (`AdaptiveSuggestionRanker`, `NextWordPredictor`, double-space period `।`/`.`, categorized Emoji tabs, Voice mic switcher), **Midnight Navy** & **AMOLED Black** keyboard themes, Quick Reply Helper on translated notification cards + shade deep-link, and Phase 2 Indic languages (Marathi, Gujarati, Tamil, Bengali) across offline transliteration & ML Kit translation |
+| M8: Release & Cleanup | **Done** | Editorial UI overhaul, visual Onboarding & Keyboard Setup walkthroughs, `WindowInsets.ime` resize handling, `material-icons-extended` replaced with `material-icons-core` + `HindiMateIcons`, R8/ProGuard rules, `staging` ABI-split APK support (`arm64-v8a` / `armeabi-v7a`), `PRIVACY_POLICY.md`, `PLAY_STORE_LISTING.md`, `RELEASE_CHECKLIST.md`, 94 unit tests passing across 24 suites |
+| v1.3.0 Feature Pack | **Done** | Smart keyboard (`AdaptiveSuggestionRanker`, `NextWordPredictor`, double-space period `।`/`.`, categorized Emoji tabs, Voice mic switcher), **Midnight Navy** & **AMOLED Black** keyboard themes, Quick Reply Helper on translated notification cards + shade deep-link, and Marathi, Gujarati, Tamil, Bengali transliteration & ML Kit translation |
+| v1.4.0 Phase 2 & Strip Upgrades | **Done** | Completed Phase 2 with **Telugu (`te`)** offline transliteration & ML Kit translation, on-keyboard Indic language cycle (`🌐` + long-press pill), in-keyboard **⇄ Translate** button powered by on-device ML Kit, lint cleanup (`SetTextI18n` & `DataExtractionRules` resolved), synced interactive prototype (`docs/index.html`) + GitHub Actions CI, 94 unit tests across 24 suites |

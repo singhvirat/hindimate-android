@@ -38,6 +38,7 @@ class DetectLanguageUseCase @Inject constructor(
             text.any { it in '\u0980'..'\u09FF' } -> TranslationLanguage.BENGALI.code
             text.any { it in '\u0A80'..'\u0AFF' } -> TranslationLanguage.GUJARATI.code
             text.any { it in '\u0B80'..'\u0BFF' } -> TranslationLanguage.TAMIL.code
+            text.any { it in '\u0C00'..'\u0C7F' } -> TranslationLanguage.TELUGU.code
             else -> null
         }
     }

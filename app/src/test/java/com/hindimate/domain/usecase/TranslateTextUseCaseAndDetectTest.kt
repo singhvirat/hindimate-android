@@ -98,6 +98,7 @@ class TranslateTextUseCaseAndDetectTest {
         assertEquals(AppResult.Success("gu"), detectLanguageUseCase("કેમ છો"))
         assertEquals(AppResult.Success("bn"), detectLanguageUseCase("নমস্কার"))
         assertEquals(AppResult.Success("ta"), detectLanguageUseCase("வணக்கம்"))
+        assertEquals(AppResult.Success("te"), detectLanguageUseCase("నమస్కారం"))
 
         coEvery { repository.translate("Hello", "en", "mr") } returns AppResult.Success(
             TranslationResult("Hello", "नमस्कार", "en", "mr")

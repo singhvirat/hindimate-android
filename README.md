@@ -11,7 +11,7 @@
 
 ## Interactive Web Prototype
 
-Explore the clickable mobile prototype of **HindiMate v1.2.2** (Onboarding, 2-Step Keyboard Setup, Dashboard, Hinglish Keyboard, Translation, and WhatsApp Notification Filter):
+Explore the clickable mobile prototype of **HindiMate v1.4.0** (Onboarding, 2-Step Keyboard Setup, 6 Indic Languages, Midnight Navy & AMOLED Black Keyboard Themes, Quick Translate & Quick Reply, Translation, and WhatsApp Notification Filter):
 
 - **File:** [`docs/index.html`](docs/index.html)
 - **Live URL (after enabling GitHub Pages from `main` / `/docs`):** `https://singhvirat.github.io/hindimate-android/`
@@ -24,23 +24,24 @@ Many Indian smartphone users think and chat in Hindi every day using English let
 
 **HindiMate** turns that natural typing flow into proper Hindi (**Devanagari**) without switching apps or sending keystrokes to the cloud:
 
-1. **Offline Hinglish → Hindi Keyboard (`InputMethodService`)**
+1. **Offline Hinglish → Indic Keyboard (`InputMethodService`)**
    - Type `namaste` in WhatsApp or any Android app and tap `नमस्ते` directly from the suggestion bar.
-   - Smart mixed-language handling converts Hinglish clauses while preserving English clauses (`"Main office ja raha hoon, please call me later."` → `"मैं ऑफिस जा रहा हूँ, please call me later."`).
-   - Instant `हिं / EN` toggle, QWERTY/Symbols (`₹` included)/Emoji layers, 3D tactile keycaps with floating preview popups, long-press digits (`1–0`) and punctuation, Spacebar cursor swipe, accelerating/word-delete Backspace, optional Number Row & key height presets (`Compact` / `Normal` / `Tall`), and automatic privacy protection in password/PIN fields.
+   - **6 Offline Indic Scripts:** Switch on-the-fly between **Hindi**, **Marathi**, **Gujarati**, **Tamil**, **Telugu**, and **Bengali** from the keyboard strip (`🌐`) or long-pressing the language pill.
+   - **Smart Keyboard Ergonomics:** Adaptive frequency ranking (disabled in password fields), next-word predictions (`कैसे` → `हो`), double-space period (`। ` / `. `), categorized Emoji tabs, Voice IME shortcut (`🎤`), and in-keyboard **⇄ Translate** button powered by on-device ML Kit.
+   - **5 Custom Keyboard Themes:** `Match App`, `Editorial Light`, `Midnight Navy`, `AMOLED Black`, and `Classic Dark`, plus tactile keycaps, long-press digits (`1–0`), Spacebar cursor swipe, optional Number Row, and Compact/Normal/Tall height presets.
 
-2. **Standalone Hinglish → Hindi Converter**
-   - Live offline transliteration with multiple ranked Devanagari candidates, spelling correction (`nmaste` → `नमस्ते`), punctuation/number preservation, and one-tap Copy & Share.
+2. **Standalone 6-Language Converter**
+   - Live offline transliteration for Hindi, Marathi, Gujarati, Tamil, Telugu, and Bengali with mixed English preservation (`"Main office ja raha hoon, please call me later."` → `"मैं ऑफिस जा रहा हूँ, please call me later."`), spelling correction (`nmaste` → `नमस्ते`), and one-tap Copy & Share.
 
-3. **On-Device English ↔ Hindi Translation**
-   - Bidirectional English ↔ Hindi translation with automatic language detection powered by Google ML Kit on-device models (works offline after a one-time ~30 MB language pack download).
+3. **On-Device Multilingual Translation**
+   - Bidirectional translation across **English, Hindi, Marathi, Gujarati, Tamil, Telugu, and Bengali** with automatic script/language detection via Google ML Kit on-device models (works offline after one-time ~30 MB language pack downloads).
 
 4. **Share-to-HindiMate (`ACTION_SEND`)**
    - Long-press a message in WhatsApp → **Share → HindiMate** to view an instant Hindi translation in memory—shared messages are never auto-saved.
 
-5. **Optional Local History & Memory-Only Notification Preview**
+5. **Optional Local History & Memory-Only Notification Preview + Quick Reply Helper**
    - **Translation History:** Optional local Room database with live search, per-item delete, and one-tap clear-all from Settings or Privacy.
-   - **Notification Translation (Opt-in):** Disabled by default; when explicitly enabled with Android Notification Access, translates incoming messages from WhatsApp (enabled by default once opted in) or other chosen apps strictly in RAM, posts a silent Hindi preview notification with Copy action, and supports **All Chats / Only Selected / Mute Selected** filtering by contact, group name, or phone number (zero `READ_CONTACTS` permission needed).
+   - **Notification Translation (Opt-in):** Disabled by default; when explicitly enabled with Android Notification Access, translates incoming messages from WhatsApp or selected apps strictly in RAM, posts a silent Hindi preview notification with Copy & shade deep-link, supports **All Chats / Only Selected / Mute Selected** filtering by contact, group name, or phone number (zero `READ_CONTACTS` permission needed), and includes a **Quick Reply Helper** to compose Hinglish/English replies and copy them back in 1 tap.
 
 ---
 
@@ -61,7 +62,7 @@ See [PRIVACY_POLICY.md](PRIVACY_POLICY.md) for full details.
 - **Architecture:** MVVM + Clean Architecture (`domain`, `data`, `core`, `feature`, `ime`, `notifications`, `di`)
 - **DI & Async:** Hilt `2.58`, Kotlin Coroutines & `StateFlow`
 - **Storage & On-Device ML:** Room `2.8.4`, DataStore Preferences `1.1.7`, Google ML Kit Translation `17.0.3` & Language ID `17.0.6`
-- **Build & Verification:** Gradle `8.13` Kotlin DSL, AGP `8.13.2`, `compileSdk 36`, `minSdk 26`, R8 shrinking, per-ABI `staging` split APKs, 78 JVM unit tests across 21 suites
+- **Build & Verification:** Gradle `8.13` Kotlin DSL, AGP `8.13.2`, `compileSdk 36`, `minSdk 26`, R8 shrinking, per-ABI `staging` split APKs, 94 JVM unit tests across 24 suites, GitHub Actions CI (`.github/workflows/android-ci.yml`)
 
 ---
 

@@ -10,14 +10,15 @@ enum class TranslationLanguage(
     MARATHI("mr", "Marathi"),
     GUJARATI("gu", "Gujarati"),
     TAMIL("ta", "Tamil"),
+    TELUGU("te", "Telugu"),
     BENGALI("bn", "Bengali");
 
     companion object {
         val selectableSources: List<TranslationLanguage> = listOf(
-            AUTO, ENGLISH, HINDI, MARATHI, GUJARATI, TAMIL, BENGALI
+            AUTO, ENGLISH, HINDI, MARATHI, GUJARATI, TAMIL, TELUGU, BENGALI
         )
         val selectableTargets: List<TranslationLanguage> = listOf(
-            HINDI, ENGLISH, MARATHI, GUJARATI, TAMIL, BENGALI
+            HINDI, ENGLISH, MARATHI, GUJARATI, TAMIL, TELUGU, BENGALI
         )
 
         fun fromCode(code: String): TranslationLanguage? {

@@ -22,6 +22,7 @@ enum class IndicLanguage(
     MARATHI("mr", "Marathi", "मराठी", "मर", "।"),
     GUJARATI("gu", "Gujarati", "ગુજરાતી", "ગુજ", "."),
     TAMIL("ta", "Tamil", "தமிழ்", "தமி", "."),
+    TELUGU("te", "Telugu", "తెలుగు", "తె", "."),
     BENGALI("bn", "Bengali", "বাংলা", "বাং", "।");
 
     companion object {

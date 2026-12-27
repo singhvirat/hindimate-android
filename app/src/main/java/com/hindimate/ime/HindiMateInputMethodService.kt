@@ -13,6 +13,7 @@ import com.hindimate.core.common.AppDispatchers
 import com.hindimate.core.preferences.AppPreferencesRepository
 import com.hindimate.domain.model.TransliterationSuggestion
 import com.hindimate.domain.usecase.GetTransliterationSuggestionsUseCase
+import com.hindimate.domain.usecase.TranslateTextUseCase
 import com.hindimate.ime.input.AndroidInputConnectionBridge
 import com.hindimate.ime.ui.EmojiCategory
 import com.hindimate.ime.ui.HindiMateKeyboardView
@@ -38,6 +39,9 @@ class HindiMateInputMethodService : InputMethodService(), HindiMateKeyboardView.
     lateinit var getTransliterationSuggestionsUseCase: GetTransliterationSuggestionsUseCase
 
     @Inject
+    lateinit var translateTextUseCase: TranslateTextUseCase
+
+    @Inject
     lateinit var dispatchers: AppDispatchers
 
     private var controller: KeyboardController? = null
@@ -52,7 +56,8 @@ class HindiMateInputMethodService : InputMethodService(), HindiMateKeyboardView.
             preferencesRepository = preferencesRepository,
             getSuggestionsUseCase = getTransliterationSuggestionsUseCase,
             dispatchers = dispatchers,
-            isSystemDarkMode = ::isSystemInDarkMode
+            isSystemDarkMode = ::isSystemInDarkMode,
+            translateTextUseCase = translateTextUseCase
         )
     }
 
@@ -153,6 +158,18 @@ class HindiMateInputMethodService : InputMethodService(), HindiMateKeyboardView.
 
     override fun onToggleScriptMode() {
         controller?.onToggleScriptMode()
+    }
+
+    override fun onCycleIndicLanguage() {
+        controller?.onCycleIndicLanguage()
+    }
+
+    override fun onQuickTranslate() {
+        controller?.onQuickTranslate(getString(com.hindimate.R.string.quick_translate_empty))
+    }
+
+    override fun onDismissQuickTranslateStatus() {
+        controller?.onDismissQuickTranslateStatus()
     }
 
     override fun onSwitchLayer(layer: KeyboardLayer) {

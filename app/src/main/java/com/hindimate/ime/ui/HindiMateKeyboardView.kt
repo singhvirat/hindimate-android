@@ -57,6 +57,9 @@ class HindiMateKeyboardView(
         fun onEnter()
         fun onShift(doubleTap: Boolean)
         fun onToggleScriptMode()
+        fun onCycleIndicLanguage()
+        fun onQuickTranslate()
+        fun onDismissQuickTranslateStatus()
         fun onSwitchLayer(layer: KeyboardLayer)
         fun onSelectEmojiCategory(category: EmojiCategory)
         fun onSuggestionClick(suggestion: TransliterationSuggestion)
@@ -124,11 +127,16 @@ class HindiMateKeyboardView(
             textSize = 13f
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
-            contentDescription = "Switch keyboard language"
+            contentDescription = context.getString(R.string.switch_lang_cd)
             setPadding(dp(12), dp(6), dp(12), dp(6))
             setOnClickListener {
                 emitFeedback(this)
                 listener.onToggleScriptMode()
+            }
+            setOnLongClickListener {
+                emitLongPressHaptic(this)
+                listener.onCycleIndicLanguage()
+                true
             }
         }
 
@@ -164,7 +172,7 @@ class HindiMateKeyboardView(
             textSize = 17f
             gravity = Gravity.CENTER
             setPadding(dp(8), dp(4), dp(10), dp(4))
-            contentDescription = "Keyboard settings"
+            contentDescription = context.getString(R.string.keyboard_settings_cd)
             setOnClickListener {
                 emitFeedback(this)
                 listener.onOpenSettings()
@@ -852,7 +860,7 @@ class HindiMateKeyboardView(
 
         if (state.layer == KeyboardLayer.EMOJI) {
             val abcBtn = TextView(context).apply {
-                text = "ABC"
+                text = context.getString(R.string.emoji_back_abc)
                 textSize = 12.5f
                 typeface = Typeface.DEFAULT_BOLD
                 setTextColor(palette.functionalKeyText)
@@ -902,7 +910,19 @@ class HindiMateKeyboardView(
             return
         }
 
+        if (state.isTranslatingInKeyboard) {
+            suggestionRow.addView(TextView(context).apply {
+                text = context.getString(R.string.quick_translate_busy)
+                textSize = 13f
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(palette.primaryAccentBackground)
+                setPadding(dp(10), dp(5), dp(10), dp(5))
+            })
+            return
+        }
+
         val activeSuggestions = when {
+            state.hasQuickTranslationSuggestion -> state.suggestions
             state.shouldShowSuggestions && state.suggestions.isNotEmpty() -> state.suggestions
             state.shouldShowSuggestions && state.nextWordSuggestions.isNotEmpty() -> state.nextWordSuggestions
             else -> emptyList()
@@ -947,13 +967,35 @@ class HindiMateKeyboardView(
             return
         }
 
+        val statusMessage = state.quickTranslateStatus
+        if (!statusMessage.isNullOrBlank()) {
+            val statusChip = TextView(context).apply {
+                text = statusMessage
+                textSize = 12.5f
+                maxLines = 1
+                ellipsize = TextUtils.TruncateAt.END
+                setTextColor(palette.secondaryHintText)
+                setPadding(dp(10), dp(5), dp(10), dp(5))
+                layoutParams = LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
+                    marginEnd = dp(6)
+                }
+                background = roundedRippleDrawable(palette.suggestionChipBackground, palette.keyRipple, 12f)
+                setOnClickListener {
+                    emitFeedback(this)
+                    listener.onDismissQuickTranslateStatus()
+                }
+            }
+            suggestionRow.addView(statusChip)
+            return
+        }
+
         val emojiToggle = TextView(context).apply {
             text = context.getString(R.string.emoji_strip_button)
             textSize = 13f
             setTextColor(palette.functionalKeyText)
             setPadding(dp(10), dp(5), dp(10), dp(5))
             layoutParams = LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
-                marginEnd = dp(8)
+                marginEnd = dp(6)
             }
             background = roundedRippleDrawable(palette.suggestionChipBackground, palette.keyRipple, 12f)
             setOnClickListener {
@@ -962,6 +1004,39 @@ class HindiMateKeyboardView(
             }
         }
         suggestionRow.addView(emojiToggle)
+
+        val cycleIndicChip = TextView(context).apply {
+            text = context.getString(R.string.indic_cycle_strip_format, state.indicLanguage.displayName)
+            textSize = 12.5f
+            setTextColor(palette.functionalKeyText)
+            setPadding(dp(10), dp(5), dp(10), dp(5))
+            layoutParams = LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
+                marginEnd = dp(6)
+            }
+            background = roundedRippleDrawable(palette.suggestionChipBackground, palette.keyRipple, 12f)
+            setOnClickListener {
+                emitFeedback(this)
+                listener.onCycleIndicLanguage()
+            }
+        }
+        suggestionRow.addView(cycleIndicChip)
+
+        val quickTranslateChip = TextView(context).apply {
+            text = context.getString(R.string.quick_translate_strip_btn)
+            textSize = 12.5f
+            contentDescription = context.getString(R.string.quick_translate_strip_btn)
+            setTextColor(palette.functionalKeyText)
+            setPadding(dp(10), dp(5), dp(10), dp(5))
+            layoutParams = LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
+                marginEnd = dp(6)
+            }
+            background = roundedRippleDrawable(palette.suggestionChipBackground, palette.keyRipple, 12f)
+            setOnClickListener {
+                emitFeedback(this)
+                listener.onQuickTranslate()
+            }
+        }
+        suggestionRow.addView(quickTranslateChip)
 
         val hintLabel = TextView(context).apply {
             text = if (state.scriptMode == InputScriptMode.HINGLISH_TO_HINDI) {

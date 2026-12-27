@@ -242,6 +242,7 @@ private fun samplesForLanguage(language: IndicLanguage): List<String> = when (la
     IndicLanguage.MARATHI -> listOf("namaskar", "kasa ahes", "majha ghar", "dhanyawad")
     IndicLanguage.GUJARATI -> listOf("namaste", "kem chho", "majama", "aabhar")
     IndicLanguage.TAMIL -> listOf("vanakkam", "eppadi irukkeenga", "nalladhu", "nandri")
+    IndicLanguage.TELUGU -> listOf("namaskaram", "ela unnaru", "bagunnanu", "dhanyavadalu")
     IndicLanguage.BENGALI -> listOf("nomoshkar", "kemon achhen", "bhalo", "dhonnobad")
 }
 

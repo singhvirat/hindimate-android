@@ -33,7 +33,8 @@ class IndicPhoneticTransliterator(
             IndicLanguage.MARATHI -> devanagariConverter.transliterateWord(wordLower, maxCandidates = 3)
             IndicLanguage.GUJARATI,
             IndicLanguage.BENGALI,
-            IndicLanguage.TAMIL -> {
+            IndicLanguage.TAMIL,
+            IndicLanguage.TELUGU -> {
                 val table = scriptTables.getValue(targetLanguage)
                 val primary = convertSyllables(wordLower, table)
                 if (primary.isNotEmpty()) listOf(primary to 0.88f) else emptyList()
@@ -228,6 +229,32 @@ class IndicPhoneticTransliterator(
                     "e" to VowelGlyphs("எ", "ெ"),
                     "o" to VowelGlyphs("ஒ", "ொ")
                 )
+            ),
+            IndicLanguage.TELUGU to ScriptTable(
+                virama = "్",
+                consonants = mapOf(
+                    "ksh" to "క్ష", "gya" to "జ్ఞ",
+                    "kh" to "ఖ", "gh" to "ఘ", "chh" to "ఛ", "ch" to "చ", "jh" to "ఝ",
+                    "th" to "థ", "dh" to "ధ", "ph" to "ఫ", "bh" to "భ", "sh" to "శ",
+                    "k" to "క", "g" to "గ", "j" to "జ", "t" to "త", "d" to "ద", "n" to "న",
+                    "p" to "ప", "f" to "ఫ", "b" to "బ", "m" to "మ", "y" to "య", "r" to "ర",
+                    "l" to "ల", "v" to "వ", "w" to "వ", "s" to "స", "h" to "హ", "c" to "క"
+                ),
+                vowels = mapOf(
+                    "aa" to VowelGlyphs("ఆ", "ా"),
+                    "ee" to VowelGlyphs("ఈ", "ీ"),
+                    "ii" to VowelGlyphs("ఈ", "ీ"),
+                    "oo" to VowelGlyphs("ఊ", "ూ"),
+                    "uu" to VowelGlyphs("ఊ", "ూ"),
+                    "ai" to VowelGlyphs("ఐ", "ై"),
+                    "au" to VowelGlyphs("ఔ", "ౌ"),
+                    "ou" to VowelGlyphs("ఔ", "ౌ"),
+                    "a" to VowelGlyphs("అ", ""),
+                    "i" to VowelGlyphs("ఇ", "ి"),
+                    "u" to VowelGlyphs("ఉ", "ు"),
+                    "e" to VowelGlyphs("ఏ", "ే"),
+                    "o" to VowelGlyphs("ఓ", "ో")
+                )
             )
         )
 
@@ -404,6 +431,32 @@ class IndicPhoneticTransliterator(
                 "sari" to listOf("சரி"),
                 "romba" to listOf("ரொம்ப"),
                 "konjam" to listOf("கொஞ்சம்")
+            ),
+            IndicLanguage.TELUGU to mapOf(
+                "namaskaram" to listOf("నమస్కారం"),
+                "namaste" to listOf("నమస్తే", "నమస్కారం"),
+                "ela" to listOf("ఎలా"),
+                "unnaru" to listOf("ఉన్నారు"),
+                "unnav" to listOf("ఉన్నావు"),
+                "bagunnara" to listOf("బాగున్నారా"),
+                "bagunnanu" to listOf("బాగున్నాను"),
+                "nenu" to listOf("నేను"),
+                "meeru" to listOf("మీరు"),
+                "nuvvu" to listOf("నువ్వు"),
+                "dhanyavadalu" to listOf("ధన్యవాదాలు"),
+                "illu" to listOf("ఇల్లు"),
+                "intiki" to listOf("ఇంటికి"),
+                "repu" to listOf("రేపు"),
+                "eeroju" to listOf("ఈరోజు"),
+                "kaluddam" to listOf("కలుద్దాం"),
+                "avunu" to listOf("అవును"),
+                "kadhu" to listOf("కాదు"),
+                "ledhu" to listOf("లేదు"),
+                "emiti" to listOf("ఏమిటి"),
+                "enti" to listOf("ఏంటి"),
+                "hyderabad" to listOf("హైదరాబాద్"),
+                "telugu" to listOf("తెలుగు"),
+                "shubham" to listOf("శుభం")
             )
         )
     }

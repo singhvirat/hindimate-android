@@ -59,6 +59,12 @@ object NextWordPredictor {
             "எப்படி" to listOf("இருக்கீங்க", "இருக்கே"),
             "நான்" to listOf("நல்லா", "வீட்டுக்கு"),
             "நல்லா" to listOf("இருக்கேன்", "இருக்கு")
+        ),
+        IndicLanguage.TELUGU to mapOf(
+            "నమస్కారం" to listOf("ఎలా ఉన్నారు", "🙏"),
+            "ఎలా" to listOf("ఉన్నారు", "ఉన్నావు"),
+            "నేను" to listOf("బాగున్నాను", "ఇంటికి"),
+            "బాగున్నాను" to listOf("మీరు", "ధన్యవాదాలు")
         )
     )
 

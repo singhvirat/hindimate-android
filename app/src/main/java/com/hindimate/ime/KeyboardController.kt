@@ -2,12 +2,16 @@ package com.hindimate.ime
 
 import android.view.inputmethod.EditorInfo
 import com.hindimate.core.common.AppDispatchers
+import com.hindimate.core.common.AppResult
 import com.hindimate.core.preferences.AppFoundationPreferences
 import com.hindimate.core.preferences.AppPreferencesRepository
 import com.hindimate.core.preferences.AppThemeMode
 import com.hindimate.core.security.InputSensitivityGuard
+import com.hindimate.domain.model.TranslationLanguage
 import com.hindimate.domain.model.TransliterationSuggestion
+import com.hindimate.domain.usecase.DetectLanguageUseCase
 import com.hindimate.domain.usecase.GetTransliterationSuggestionsUseCase
+import com.hindimate.domain.usecase.TranslateTextUseCase
 import com.hindimate.ime.input.InputConnectionBridge
 import com.hindimate.ime.suggestion.SuggestionCoordinator
 import com.hindimate.ime.ui.EmojiCategory
@@ -29,7 +33,8 @@ class KeyboardController(
     private val preferencesRepository: AppPreferencesRepository,
     getSuggestionsUseCase: GetTransliterationSuggestionsUseCase,
     dispatchers: AppDispatchers,
-    private val isSystemDarkMode: () -> Boolean
+    private val isSystemDarkMode: () -> Boolean,
+    private val translateTextUseCase: TranslateTextUseCase? = null
 ) {
     private val scope = CoroutineScope(SupervisorJob() + dispatchers.main)
     private val suggestionCoordinator = SuggestionCoordinator(
@@ -189,6 +194,56 @@ class KeyboardController(
 
     fun onToggleScriptMode() {
         _state.value = engine.onToggleScriptMode()
+    }
+
+    fun onCycleIndicLanguage() {
+        val nextLang = engine.onCycleIndicLanguage()
+        _state.value = engine.state
+        scope.launch {
+            preferencesRepository.setIndicLanguage(nextLang)
+        }
+    }
+
+    fun onQuickTranslate(emptyPrompt: String = "Type or select text first") {
+        val translator = translateTextUseCase ?: return
+        if (engine.state.isSensitiveField) return
+        val extracted = engine.extractQuickTranslateInput()
+        if (extracted == null) {
+            _state.value = engine.onQuickTranslateError(emptyPrompt)
+            return
+        }
+        val (snippet, isSelection) = extracted
+        val targetLang = if (DetectLanguageUseCase.inferScriptLanguageCode(snippet) != null) {
+            TranslationLanguage.ENGLISH.code
+        } else {
+            engine.state.indicLanguage.code
+        }
+
+        _state.value = engine.onQuickTranslateStarted()
+        scope.launch {
+            when (
+                val result = translator(
+                    text = snippet,
+                    sourceLanguage = TranslationLanguage.AUTO.code,
+                    targetLanguage = targetLang
+                )
+            ) {
+                is AppResult.Success -> {
+                    _state.value = engine.onQuickTranslateResult(
+                        sourceCharCount = snippet.length,
+                        isSelection = isSelection,
+                        translatedText = result.data.translatedText
+                    )
+                }
+                is AppResult.Error -> {
+                    _state.value = engine.onQuickTranslateError(result.message)
+                }
+            }
+        }
+    }
+
+    fun onDismissQuickTranslateStatus() {
+        _state.value = engine.dismissQuickTranslateStatus()
     }
 
     fun onSwitchLayer(layer: KeyboardLayer) {

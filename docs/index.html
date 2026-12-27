@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HindiMate v1.2.2 — Interactive Prototype</title>
+  <title>HindiMate v1.4.0 — Interactive Prototype</title>
   <style>
     :root {
       --bg: #ffffff;
@@ -47,6 +47,22 @@
       --kb-key: #1e2540;
       --kb-func: #151b30;
       --kb-shadow: #060812;
+    }
+
+    .ime-drawer.theme-midnight {
+      --kb-bg: #0c1330;
+      --kb-key: #19244d;
+      --kb-func: #111a3b;
+      --kb-shadow: #050919;
+      color: #f1f4fb;
+    }
+
+    .ime-drawer.theme-amoled {
+      --kb-bg: #000000;
+      --kb-key: #141414;
+      --kb-func: #0c0c0c;
+      --kb-shadow: #000000;
+      color: #ffffff;
     }
 
     * {
@@ -890,10 +906,10 @@
 <body>
   <!-- Studio Controls Panel -->
   <aside class="studio-panel">
-    <div class="brand-pill">Interactive Prototype • v1.2.2</div>
+    <div class="brand-pill">Interactive Prototype • v1.4.0</div>
     <h1>HindiMate Android</h1>
     <p class="lead">
-      Explore the editorial White + Midnight Navy UI, test live Hinglish → Hindi transliteration with the on-screen HindiMate Keyboard, or simulate WhatsApp notification translation &amp; chat filtering.
+      Explore the editorial White + Midnight Navy UI, test 6-language Indic transliteration (Hindi, Marathi, Gujarati, Tamil, Telugu, Bengali), switch Midnight Navy / AMOLED keyboard themes, or reply directly from filtered WhatsApp notifications.
     </p>
 
     <div class="panel-section">
@@ -949,8 +965,10 @@
       <!-- Interactive HindiMate Keyboard Drawer -->
       <div id="ime-drawer" class="ime-drawer">
         <div class="ime-strip">
-          <button id="ime-lang-btn" class="ime-lang-pill" onclick="toggleImeScript()">हिं • Hinglish</button>
-          <div id="ime-suggestions" style="display:flex;gap:6px;overflow-x:auto;"></div>
+          <button id="ime-lang-btn" class="ime-lang-pill" onclick="toggleImeScript()">हिं • Hindi</button>
+          <button class="ime-sugg" onclick="cycleImeIndic()" title="Switch Indic language">🌐</button>
+          <button class="ime-sugg" onclick="imeQuickTranslate()" title="Quick Translate">⇄</button>
+          <div id="ime-suggestions" style="display:flex;gap:6px;overflow-x:auto;flex:1;"></div>
           <button class="ime-close" onclick="closeIme()">Hide ▼</button>
         </div>
         <div class="ime-rows">
@@ -1018,7 +1036,36 @@
       please: ["please", "प्लीज़"],
       call: ["call", "कॉल"],
       me: ["me", "मी"],
-      later: ["later", "लेटर"]
+      later: ["later", "लेटर"],
+      namaskar: ["नमस्कार", "नमस्ते"],
+      kasa: ["कसा", "कसे"],
+      ahes: ["आहेस", "आहे"],
+      kem: ["કેમ", "કેમ છો"],
+      chho: ["છો", "છે"],
+      vanakkam: ["வணக்கம்", "நன்றி"],
+      eppadi: ["எப்படி", "எப்படி இருக்கீங்க"],
+      namaskaram: ["నమస్కారం", "నమస్తే"],
+      ela: ["ఎలా", "ఎలా ఉన్నారు"],
+      nomoshkar: ["নমস্কার", "কেমন"],
+      kemon: ["কেমন", "ভালো"]
+    };
+
+    const INDIC_BADGES = {
+      hi: ["हिं", "Hindi"],
+      mr: ["मर", "Marathi"],
+      gu: ["ગુજ", "Gujarati"],
+      ta: ["தமி", "Tamil"],
+      te: ["తె", "Telugu"],
+      bn: ["বাং", "Bengali"]
+    };
+
+    const SAMPLE_BY_LANG = {
+      hi: ["namaste", "aap kaise ho", "mujhe ghar jana hai"],
+      mr: ["namaskar", "kasa ahes", "udya bhetu"],
+      gu: ["namaste", "kem chho", "aabhar"],
+      ta: ["vanakkam", "eppadi irukkeenga", "nandri"],
+      te: ["namaskaram", "ela unnaru", "dhanyavadalu"],
+      bn: ["nomoshkar", "kemon achhen", "dhonnobad"]
     };
 
     const TRANSLATIONS = {
@@ -1063,6 +1110,11 @@
       imeTargetId: null,
       imeComposing: "",
       imeScript: "hi",
+      indicLang: "hi",
+      kbTheme: "Match App",
+      activeReplySender: null,
+      quickReplyInput: "",
+      quickReplyOut: "",
       showNumberRow: false,
       kbHeight: "Normal"
     };
@@ -1464,14 +1516,17 @@
 
     function renderTransliteration() {
       const converted = state.hinglishMode === "hi" ? transliterateSentence(state.hinglishInput) : state.hinglishInput;
+      const langName = INDIC_BADGES[state.indicLang][1];
       return `
         ${renderNavyHeader(
-          "Hinglish → Hindi",
-          "Offline Devanagari transliteration",
+          `Hinglish → ${langName}`,
+          `Offline ${langName} transliteration`,
           false,
           `
             <div class="chip-wrap" style="margin-top:10px;position:relative;z-index:2;">
-              <button class="chip on-navy ${state.hinglishMode === "hi" ? "selected" : ""}" onclick="state.hinglishMode='hi';render();">Hindi (Devanagari)</button>
+              ${Object.entries(INDIC_BADGES).map(([code, [badge, name]]) => `
+                <button class="chip on-navy ${state.hinglishMode === "hi" && state.indicLang === code ? "selected" : ""}" onclick="state.hinglishMode='hi';state.indicLang='${code}';state.hinglishInput=SAMPLE_BY_LANG['${code}'].slice(0,2).join(' ');render();">${name}</button>
+              `).join("")}
               <button class="chip on-navy ${state.hinglishMode === "en" ? "selected" : ""}" onclick="state.hinglishMode='en';render();">English</button>
             </div>
           `
@@ -1483,16 +1538,16 @@
             <button class="btn-secondary" onclick="state.hinglishInput='';render();">Clear</button>
           </div>
 
-          <div class="section-header"><span class="section-title">Quick Samples</span></div>
+          <div class="section-header"><span class="section-title">Quick Samples (${langName})</span></div>
           <div class="chip-wrap">
-            ${["namaste", "aap kaise ho", "mujhe ghar jana hai", "Main office ja raha hoon, please call me later."].map((s) => `
+            ${(SAMPLE_BY_LANG[state.indicLang] || SAMPLE_BY_LANG.hi).concat(["Main office ja raha hoon, please call me later."]).map((s) => `
               <button class="chip" onclick="state.hinglishInput='${s}';render();">${s}</button>
             `).join("")}
           </div>
 
           <div class="output-card" style="display:${converted ? "block" : "none"};" id="hinglish-out-card">
             <div class="output-accent">
-              <div style="font-size:11.5px;font-weight:700;color:var(--primary);">Hindi Output (Offline)</div>
+              <div style="font-size:11.5px;font-weight:700;color:var(--primary);">${langName} Output (Offline)</div>
               <div id="hinglish-out" style="font-size:19px;font-weight:600;margin-top:4px;">${converted}</div>
             </div>
           </div>
@@ -1644,13 +1699,45 @@
           </div>
           ${state.liveNotifs.length ? state.liveNotifs.map((n) => `
             <div class="card pad" style="margin-bottom:8px;">
-              <span style="background:var(--primary-soft);color:var(--primary);padding:3px 7px;border-radius:4px;font-size:11px;font-weight:700;">${n.app} • ${n.sender}</span>
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span style="background:var(--primary-soft);color:var(--primary);padding:3px 7px;border-radius:4px;font-size:11px;font-weight:700;">${n.app} • ${n.sender}</span>
+                <button class="section-link" onclick="openProtoReply('${n.sender.replace(/'/g, "\\'")}')">Reply</button>
+              </div>
               <div style="font-size:12.5px;color:var(--muted);margin-top:6px;">${n.orig}</div>
               <div style="font-size:14.5px;font-weight:600;margin-top:2px;">${n.hi}</div>
             </div>
           `).join("") : `<div class="card pad" style="text-align:center;color:var(--muted);font-size:13px;">Use the left panel "Send Test Notification" to preview filtered WhatsApp translation.</div>`}
+
+          ${state.activeReplySender ? `
+            <div class="card pad" style="margin-top:10px;border-color:var(--primary);">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span class="section-title">Quick Reply • ${state.activeReplySender}</span>
+                <button class="section-link" onclick="state.activeReplySender=null;render();">Close</button>
+              </div>
+              <div class="chip-wrap" style="margin:8px 0;">
+                ${["Theek hai", "Haan, aa raha hoon", "Dhanyawad"].map((t) => `
+                  <button class="chip" onclick="applyProtoReplyTemplate('${t}')">${t}</button>
+                `).join("")}
+              </div>
+              <input class="text-input" style="padding:9px 11px;font-size:13px;" value="${state.quickReplyInput}" placeholder="Type Hinglish reply..." oninput="state.quickReplyInput=this.value;state.quickReplyOut=transliterateSentence(this.value);" />
+              ${state.quickReplyOut ? `<div style="margin-top:8px;padding:10px;border-radius:8px;background:var(--primary-soft);color:var(--primary-soft-ink);font-weight:600;">${state.quickReplyOut}</div>` : ""}
+            </div>
+          ` : ""}
         </div>
       `;
+    }
+
+    function openProtoReply(sender) {
+      state.activeReplySender = sender;
+      state.quickReplyInput = "Theek hai";
+      state.quickReplyOut = transliterateSentence("Theek hai");
+      render();
+    }
+
+    function applyProtoReplyTemplate(t) {
+      state.quickReplyInput = t;
+      state.quickReplyOut = transliterateSentence(t);
+      render();
     }
 
     function addFilterTerm() {
@@ -1706,6 +1793,12 @@
             <div class="chip-wrap">
               <button class="chip ${!state.dark ? "selected" : ""}" onclick="if(state.dark)toggleTheme()">Light</button>
               <button class="chip ${state.dark ? "selected" : ""}" onclick="if(!state.dark)toggleTheme()">Dark</button>
+            </div>
+            <div class="list-row-title" style="margin:12px 0 8px;">Keyboard Color Style</div>
+            <div class="chip-wrap">
+              ${["Match App", "Light", "Midnight Navy", "AMOLED Black", "Dark"].map((styleName) => `
+                <button class="chip ${state.kbTheme === styleName ? "selected" : ""}" onclick="setProtoKbTheme('${styleName}')">${styleName}</button>
+              `).join("")}
             </div>
           </div>
 
@@ -1821,8 +1914,42 @@
 
     function toggleImeScript() {
       state.imeScript = state.imeScript === "hi" ? "en" : "hi";
-      document.getElementById("ime-lang-btn").textContent = state.imeScript === "hi" ? "हिं • Hinglish" : "EN • English";
+      updateImeLangBadge();
       renderImeSuggestions();
+    }
+
+    function cycleImeIndic() {
+      const codes = Object.keys(INDIC_BADGES);
+      const nextIdx = (codes.indexOf(state.indicLang) + 1) % codes.length;
+      state.indicLang = codes[nextIdx];
+      state.imeScript = "hi";
+      updateImeLangBadge();
+      renderImeSuggestions();
+      render();
+    }
+
+    function imeQuickTranslate() {
+      const el = document.getElementById(state.imeTargetId);
+      if (!el || !el.value.trim()) return;
+      const src = el.value.trim();
+      const out = TRANSLATIONS[src.toLowerCase()] || transliterateSentence(src);
+      el.value = out;
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+
+    function setProtoKbTheme(styleName) {
+      state.kbTheme = styleName;
+      const drawer = document.getElementById("ime-drawer");
+      drawer.classList.remove("theme-midnight", "theme-amoled");
+      if (styleName === "Midnight Navy") drawer.classList.add("theme-midnight");
+      if (styleName === "AMOLED Black") drawer.classList.add("theme-amoled");
+      render();
+    }
+
+    function updateImeLangBadge() {
+      const [badge, name] = INDIC_BADGES[state.indicLang] || INDIC_BADGES.hi;
+      document.getElementById("ime-lang-btn").textContent =
+        state.imeScript === "hi" ? `${badge} • ${name}` : "EN • English";
     }
 
     function updateImeTarget(text) {

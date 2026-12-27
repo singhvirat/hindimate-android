@@ -118,6 +118,7 @@ class MlKitTranslationProvider @Inject constructor(
             "mr" -> TranslateLanguage.MARATHI
             "gu" -> TranslateLanguage.GUJARATI
             "ta" -> TranslateLanguage.TAMIL
+            "te" -> TranslateLanguage.TELUGU
             "bn" -> TranslateLanguage.BENGALI
             else -> TranslateLanguage.fromLanguageTag(code.lowercase())
         }

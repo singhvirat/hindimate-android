@@ -336,4 +336,27 @@ class KeyboardEngineTest {
         engine.onSelectEmojiCategory(EmojiCategory.GREETINGS)
         assertEquals(EmojiCategory.GREETINGS, engine.state.emojiCategory)
     }
+
+    @Test
+    fun `cycling Indic language advances through Phase 2 scripts cleanly`() {
+        engine.onStartInput(false, false, EditorInfo.IME_ACTION_NONE, true, InputScriptMode.ENGLISH)
+        assertEquals(IndicLanguage.MARATHI, engine.onCycleIndicLanguage())
+        assertEquals(InputScriptMode.HINGLISH_TO_HINDI, engine.state.scriptMode)
+        assertEquals(IndicLanguage.MARATHI, engine.state.indicLanguage)
+    }
+
+    @Test
+    fun `quick translate suggestion replaces current typed clause when tapped`() {
+        engine.onStartInput(false, false, EditorInfo.IME_ACTION_NONE, true, InputScriptMode.ENGLISH)
+        "hello".forEach { engine.onCharacter(it.toString()) }
+        val extracted = engine.extractQuickTranslateInput()
+        assertEquals("Hello" to false, extracted)
+
+        engine.onQuickTranslateResult(sourceCharCount = 5, isSelection = false, translatedText = "नमस्ते")
+        assertTrue(engine.state.hasQuickTranslationSuggestion)
+
+        engine.onSuggestionSelected(engine.state.suggestions.first())
+        assertEquals("नमस्ते", bridge.fullText())
+        assertFalse(engine.state.hasQuickTranslationSuggestion)
+    }
 }

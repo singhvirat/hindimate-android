@@ -42,11 +42,17 @@ data class KeyboardState(
     val keyboardHeightMode: KeyboardHeightMode = KeyboardHeightMode.NORMAL,
     val showNumberRow: Boolean = false,
     val themeStyle: KeyboardThemeStyle = KeyboardThemeStyle.MATCH_APP,
-    val isDarkTheme: Boolean = false
+    val isDarkTheme: Boolean = false,
+    val isTranslatingInKeyboard: Boolean = false,
+    val quickTranslateStatus: String? = null
 ) {
     val isShifted: Boolean
         get() = shiftState != ShiftState.OFF
 
     val shouldShowSuggestions: Boolean
         get() = suggestionsEnabled && !isSensitiveField && scriptMode == InputScriptMode.HINGLISH_TO_HINDI
+
+    val hasQuickTranslationSuggestion: Boolean
+        get() = !isSensitiveField &&
+            suggestions.any { it.original.startsWith(KeyboardEngine.TRANSLATE_REPLACE_PREFIX) }
 }
