@@ -48,9 +48,11 @@ import com.hindimate.feature.keyboardsetup.KeyboardSetupScreen
 import com.hindimate.feature.notifications.NotificationTranslationScreen
 import com.hindimate.feature.onboarding.OnboardingScreen
 import com.hindimate.feature.privacy.PrivacyScreen
+import com.hindimate.feature.pro.ProScreen
 import com.hindimate.feature.settings.SettingsScreen
 import com.hindimate.feature.translation.TranslationScreen
 import com.hindimate.feature.transliteration.TransliterationScreen
+import com.hindimate.feature.writing.WritingAssistantScreen
 
 private val NAVY_HEADER_ROUTES = setOf(
     HindiMateDestination.ONBOARDING.route,
@@ -59,7 +61,9 @@ private val NAVY_HEADER_ROUTES = setOf(
     HindiMateDestination.KEYBOARD_SETUP.route,
     HindiMateDestination.HISTORY.route,
     HindiMateDestination.PRIVACY.route,
-    HindiMateDestination.NOTIFICATION_TRANSLATION.route
+    HindiMateDestination.NOTIFICATION_TRANSLATION.route,
+    HindiMateDestination.WRITING_ASSISTANT.route,
+    HindiMateDestination.PRO.route
 )
 
 @Composable
@@ -261,6 +265,12 @@ fun HindiMateAppShell(
                             launchSingleTop = true
                             restoreState = true
                         }
+                    },
+                    onNavigateToWritingAssistant = {
+                        navController.navigate(HindiMateDestination.WRITING_ASSISTANT.route)
+                    },
+                    onNavigateToPro = {
+                        navController.navigate(HindiMateDestination.PRO.route)
                     }
                 )
             }
@@ -321,6 +331,12 @@ fun HindiMateAppShell(
                     },
                     onNavigateToNotificationTranslation = {
                         navController.navigate(HindiMateDestination.NOTIFICATION_TRANSLATION.route)
+                    },
+                    onNavigateToWritingAssistant = {
+                        navController.navigate(HindiMateDestination.WRITING_ASSISTANT.route)
+                    },
+                    onNavigateToPro = {
+                        navController.navigate(HindiMateDestination.PRO.route)
                     }
                 )
             }
@@ -348,6 +364,24 @@ fun HindiMateAppShell(
                     onAddFilterTerm = onAddNotificationFilterTerm,
                     onRemoveFilterTerm = onRemoveNotificationFilterTerm,
                     onNavigateBack = { navController.popBackStack() }
+                )
+            }
+
+            composable(HindiMateDestination.WRITING_ASSISTANT.route) {
+                WritingAssistantScreen(
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToPro = {
+                        navController.navigate(HindiMateDestination.PRO.route)
+                    }
+                )
+            }
+
+            composable(HindiMateDestination.PRO.route) {
+                ProScreen(
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToWritingAssistant = {
+                        navController.navigate(HindiMateDestination.WRITING_ASSISTANT.route)
+                    }
                 )
             }
         }

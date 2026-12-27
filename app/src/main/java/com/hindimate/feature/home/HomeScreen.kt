@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -68,6 +69,8 @@ fun HomeScreen(
     onNavigateToHistory: () -> Unit,
     onNavigateToPrivacy: () -> Unit,
     onNavigateToSettings: () -> Unit,
+    onNavigateToWritingAssistant: () -> Unit = {},
+    onNavigateToPro: () -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val recentTranslations by viewModel.recentTranslations.collectAsStateWithLifecycle()
@@ -93,7 +96,9 @@ fun HomeScreen(
         onNavigateToTranslation = onNavigateToTranslation,
         onNavigateToHistory = onNavigateToHistory,
         onNavigateToPrivacy = onNavigateToPrivacy,
-        onNavigateToSettings = onNavigateToSettings
+        onNavigateToSettings = onNavigateToSettings,
+        onNavigateToWritingAssistant = onNavigateToWritingAssistant,
+        onNavigateToPro = onNavigateToPro
     )
 }
 
@@ -106,7 +111,9 @@ internal fun HomeScreenContent(
     onNavigateToTranslation: () -> Unit,
     onNavigateToHistory: () -> Unit,
     onNavigateToPrivacy: () -> Unit,
-    onNavigateToSettings: () -> Unit
+    onNavigateToSettings: () -> Unit,
+    onNavigateToWritingAssistant: () -> Unit = {},
+    onNavigateToPro: () -> Unit = {}
 ) {
     val spacing = HindiMateTheme.spacing
     val brand = HindiMateTheme.brand
@@ -390,6 +397,26 @@ internal fun HomeScreenContent(
             border = BorderStroke(1.dp, brand.hairline)
         ) {
             Column {
+                SettingsItem(
+                    title = "Writing & Tone Helper",
+                    subtitle = "Formal/casual tone shift & smart replies (Phase 3 offline)",
+                    icon = Icons.Filled.Edit,
+                    onClick = onNavigateToWritingAssistant
+                )
+                HorizontalDivider(
+                    color = brand.hairline,
+                    modifier = Modifier.padding(horizontal = spacing.md)
+                )
+                SettingsItem(
+                    title = "HindiMate Pro",
+                    subtitle = "Upcoming cloud AI & sync plans (₹49/mo • ₹399/yr)",
+                    icon = HindiMateIcons.Translate,
+                    onClick = onNavigateToPro
+                )
+                HorizontalDivider(
+                    color = brand.hairline,
+                    modifier = Modifier.padding(horizontal = spacing.md)
+                )
                 SettingsItem(
                     title = "Keyboard & Language Settings",
                     subtitle = "Default script, theme, haptics, and key height",

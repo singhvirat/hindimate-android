@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -55,7 +56,9 @@ fun SettingsScreen(
     onKeyboardThemeStyleChange: (KeyboardThemeStyle) -> Unit = {},
     onIndicLanguageChange: (IndicLanguage) -> Unit = {},
     onDoubleSpacePeriodEnabledChange: (Boolean) -> Unit = {},
-    onAdaptiveLearningEnabledChange: (Boolean) -> Unit = {}
+    onAdaptiveLearningEnabledChange: (Boolean) -> Unit = {},
+    onNavigateToWritingAssistant: () -> Unit = {},
+    onNavigateToPro: () -> Unit = {}
 ) {
     val spacing = HindiMateTheme.spacing
     val brand = HindiMateTheme.brand
@@ -310,6 +313,20 @@ fun SettingsScreen(
                     },
                     icon = Icons.Filled.Notifications,
                     onClick = onNavigateToNotificationTranslation
+                )
+                HorizontalDivider(color = brand.hairline, modifier = Modifier.padding(horizontal = spacing.md))
+                SettingsItem(
+                    title = "Writing & Tone Helper",
+                    subtitle = "Formal (आप) / casual (तुम) rewrite & smart replies",
+                    icon = Icons.Filled.Edit,
+                    onClick = onNavigateToWritingAssistant
+                )
+                HorizontalDivider(color = brand.hairline, modifier = Modifier.padding(horizontal = spacing.md))
+                SettingsItem(
+                    title = "HindiMate Pro (Preview)",
+                    subtitle = "Cloud AI & billing roadmap (Core keyboard stays free)",
+                    icon = HindiMateIcons.Translate,
+                    onClick = onNavigateToPro
                 )
                 HorizontalDivider(color = brand.hairline, modifier = Modifier.padding(horizontal = spacing.md))
                 SettingsItem(

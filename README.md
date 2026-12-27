@@ -11,7 +11,7 @@
 
 ## Interactive Web Prototype
 
-Explore the clickable mobile prototype of **HindiMate v1.4.0** (Onboarding, 2-Step Keyboard Setup, 6 Indic Languages, Midnight Navy & AMOLED Black Keyboard Themes, Quick Translate & Quick Reply, Translation, and WhatsApp Notification Filter):
+Explore the clickable mobile prototype of **HindiMate v1.5.0** (Onboarding, 2-Step Keyboard Setup, 6 Indic Languages, Midnight Navy & AMOLED Black Keyboard Themes, Quick Translate & Quick Reply, Writing & Tone Helper, HindiMate Pro Blueprint, Translation, and WhatsApp Notification Filter):
 
 - **File:** [`docs/index.html`](docs/index.html)
 - **Live URL (after enabling GitHub Pages from `main` / `/docs`):** `https://singhvirat.github.io/hindimate-android/`
@@ -39,9 +39,13 @@ Many Indian smartphone users think and chat in Hindi every day using English let
 4. **Share-to-HindiMate (`ACTION_SEND`)**
    - Long-press a message in WhatsApp → **Share → HindiMate** to view an instant Hindi translation in memory—shared messages are never auto-saved.
 
-5. **Optional Local History & Memory-Only Notification Preview + Quick Reply Helper**
+5. **Optional Local History, Memory-Only Notification Preview & Quick Reply Helper**
    - **Translation History:** Optional local Room database with live search, per-item delete, and one-tap clear-all from Settings or Privacy.
    - **Notification Translation (Opt-in):** Disabled by default; when explicitly enabled with Android Notification Access, translates incoming messages from WhatsApp or selected apps strictly in RAM, posts a silent Hindi preview notification with Copy & shade deep-link, supports **All Chats / Only Selected / Mute Selected** filtering by contact, group name, or phone number (zero `READ_CONTACTS` permission needed), and includes a **Quick Reply Helper** to compose Hinglish/English replies and copy them back in 1 tap.
+
+6. **Phase 3 & 4 Architecture: Offline Writing & Tone Helper + HindiMate Pro Blueprint**
+   - **Writing & Tone Helper:** On-device formal (`आप`), casual (`तुम`), punctuation polish (`।`), and contextual smart-reply generator via a replaceable `WritingAssistantProvider` contract.
+   - **HindiMate Pro (`EntitlementRepository`):** Honest Free-forever vs planned Pro (`₹49/month`, `₹399/year`) plan comparison preview and documented Play Billing + FastAPI verification architecture (`MONETIZATION_AND_BACKEND_ARCHITECTURE.md`), keeping regular keyboard typing strictly offline with zero server secrets in the APK.
 
 ---
 
@@ -62,7 +66,7 @@ See [PRIVACY_POLICY.md](PRIVACY_POLICY.md) for full details.
 - **Architecture:** MVVM + Clean Architecture (`domain`, `data`, `core`, `feature`, `ime`, `notifications`, `di`)
 - **DI & Async:** Hilt `2.58`, Kotlin Coroutines & `StateFlow`
 - **Storage & On-Device ML:** Room `2.8.4`, DataStore Preferences `1.1.7`, Google ML Kit Translation `17.0.3` & Language ID `17.0.6`
-- **Build & Verification:** Gradle `8.13` Kotlin DSL, AGP `8.13.2`, `compileSdk 36`, `minSdk 26`, R8 shrinking, per-ABI `staging` split APKs, 94 JVM unit tests across 24 suites, GitHub Actions CI (`.github/workflows/android-ci.yml`)
+- **Build & Verification:** Gradle `8.13` Kotlin DSL, AGP `8.13.2`, `compileSdk 36`, `minSdk 26`, R8 shrinking, per-ABI `staging` split APKs, 101 JVM unit tests across 28 suites, GitHub Actions CI (`.github/workflows/android-ci.yml`)
 
 ---
 
@@ -91,6 +95,7 @@ See [PRIVACY_POLICY.md](PRIVACY_POLICY.md) for full details.
 - [Development Plan](DEVELOPMENT_PLAN.md)
 - [Technical Decisions](TECHNICAL_DECISIONS.md)
 - [Development Status](DEVELOPMENT_STATUS.md)
+- [Monetization & Backend Architecture (Phase 3 & 4)](MONETIZATION_AND_BACKEND_ARCHITECTURE.md)
 - [Privacy Policy](PRIVACY_POLICY.md)
 - [Play Store Listing & Data Safety](PLAY_STORE_LISTING.md)
 - [Release Checklist](RELEASE_CHECKLIST.md)

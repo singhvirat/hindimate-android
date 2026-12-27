@@ -17,7 +17,9 @@ enum class HindiMateDestination(val route: String) {
     HISTORY("history"),
     SETTINGS("settings"),
     PRIVACY("privacy"),
-    NOTIFICATION_TRANSLATION("notification_translation")
+    NOTIFICATION_TRANSLATION("notification_translation"),
+    WRITING_ASSISTANT("writing_assistant"),
+    PRO("pro")
 }
 
 data class TopLevelTab(

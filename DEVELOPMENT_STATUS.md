@@ -1,6 +1,6 @@
 # HindiMate — Development Status
 
-**Current Phase:** All Milestones (M0–M8) Complete + Phase 2 Completion (`v1.4.0`, `versionCode 7`)  
+**Current Phase:** All Milestones (M0–M8) Complete + Phase 2 & Phase 3/4 Foundation (`v1.5.0`, `versionCode 8`)  
 **Last Updated:** 2026-12-27
 
 ## Milestone Status
@@ -18,3 +18,4 @@
 | M8: Release & Cleanup | **Done** | Editorial UI overhaul, visual Onboarding & Keyboard Setup walkthroughs, `WindowInsets.ime` resize handling, `material-icons-extended` replaced with `material-icons-core` + `HindiMateIcons`, R8/ProGuard rules, `staging` ABI-split APK support (`arm64-v8a` / `armeabi-v7a`), `PRIVACY_POLICY.md`, `PLAY_STORE_LISTING.md`, `RELEASE_CHECKLIST.md`, 94 unit tests passing across 24 suites |
 | v1.3.0 Feature Pack | **Done** | Smart keyboard (`AdaptiveSuggestionRanker`, `NextWordPredictor`, double-space period `।`/`.`, categorized Emoji tabs, Voice mic switcher), **Midnight Navy** & **AMOLED Black** keyboard themes, Quick Reply Helper on translated notification cards + shade deep-link, and Marathi, Gujarati, Tamil, Bengali transliteration & ML Kit translation |
 | v1.4.0 Phase 2 & Strip Upgrades | **Done** | Completed Phase 2 with **Telugu (`te`)** offline transliteration & ML Kit translation, on-keyboard Indic language cycle (`🌐` + long-press pill), in-keyboard **⇄ Translate** button powered by on-device ML Kit, lint cleanup (`SetTextI18n` & `DataExtractionRules` resolved), synced interactive prototype (`docs/index.html`) + GitHub Actions CI, 94 unit tests across 24 suites |
+| v1.5.0 Phase 3/4 Architecture | **Done** | Added [MONETIZATION_AND_BACKEND_ARCHITECTURE.md](MONETIZATION_AND_BACKEND_ARCHITECTURE.md), `EntitlementRepository` / `DefaultEntitlementRepository` (`₹49/mo` & `₹399/yr` plan contracts), `WritingAssistantProvider` / `OfflineWritingAssistantProvider`, `RunWritingAssistantUseCase`, `WritingAssistantScreen` (`Formal आप`, `Casual तुम`, `Polish & ।`, `Smart Replies`), and `ProScreen` preview; 101 unit tests passing across 28 suites |
